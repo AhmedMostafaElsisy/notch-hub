@@ -17,10 +17,10 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/today.png" alt="NotchHub Today page: calendar with the next meeting, Now Playing with album cover, and today's tasks" width="900">
+  <a href="docs/media/NotchHub-demo.mp4"><img src="docs/media/NotchHub-demo.gif" alt="NotchHub demo: hovering the notch opens a panel with system stats, Claude Code and GitHub, then calendar, music and tasks" width="560"></a>
 </p>
 
-<p align="center"><sub>Hover the notch and the panel drops down. Move away and it tucks back in.</sub></p>
+<p align="center"><sub>Hover the notch and the panel drops down. Move away and it tucks back in. ▶️ <a href="docs/media/NotchHub-demo.mp4">Watch with sound</a></sub></p>
 
 ---
 
@@ -34,6 +34,10 @@ The notch sits in the middle of your screen doing nothing. NotchHub puts the thi
 - 🆓 **Free and open source.** Including a storage cleaner that most apps charge for.
 
 ## 🗓️ Today page
+
+<p align="center">
+  <img src="docs/screenshots/today.png" alt="NotchHub Today page: calendar with the next meeting, Now Playing with album cover, and today's tasks" width="900">
+</p>
 
 <table>
 <tr>
