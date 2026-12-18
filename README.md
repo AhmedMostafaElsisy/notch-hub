@@ -120,7 +120,7 @@ open build/NotchHub.app
 - `Scripts/make-dmg.sh` builds a release app and `build/NotchHub-<version>.dmg`. Shared builds are signed ad hoc.
 - `Scripts/bundle.sh` signs with your first "Apple Development" certificate if you have one (free with any
   Apple ID in Xcode → Settings → Accounts), so macOS keeps permissions across rebuilds. Otherwise it signs
-  ad hoc. `NOTCHHUB_SIGN_IDENTITY` picks another identity.
+  ad hoc. To pick a certificate, set `NOTCHHUB_SIGN_IDENTITY` or put its SHA-1 in `.signing-identity` (ignored by git).
 - The icon is drawn by `Scripts/make-icon.swift` and the built-in chime by `Scripts/make-chime.py`.
 
 Handy while developing:

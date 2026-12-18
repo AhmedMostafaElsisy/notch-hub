@@ -46,9 +46,13 @@ PLIST
 
 # Sign with a stable identity so macOS keeps Calendar / Automation permissions across rebuilds
 # (an ad-hoc signature changes every build, and macOS then forgets them).
-# Order: $NOTCHHUB_SIGN_IDENTITY, else your first "Apple Development" certificate (free with any
+# Order: $NOTCHHUB_SIGN_IDENTITY, else .signing-identity, else your first "Apple Development" certificate (free with any
 # Apple ID in Xcode → Settings → Accounts), else ad hoc.
 IDENTITY="${NOTCHHUB_SIGN_IDENTITY:-}"
+# A personal choice, kept out of git: put a certificate's SHA-1 or name in .signing-identity.
+if [[ -z "$IDENTITY" && -f "$ROOT/.signing-identity" ]]; then
+  IDENTITY="$(head -n 1 "$ROOT/.signing-identity")"
+fi
 if [[ -z "$IDENTITY" ]]; then
   IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null \
     | awk -F'"' '/Apple Development/ {print $2; exit}')"
