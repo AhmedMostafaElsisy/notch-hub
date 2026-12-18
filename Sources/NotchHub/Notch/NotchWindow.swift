@@ -23,7 +23,8 @@ final class NotchWindow: NSPanel {
         super.init(contentRect: NSRect(origin: .zero, size: Self.size),
                    styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         isFloatingPanel = true
-        level = .statusBar
+        // Demo mode sits one level higher, so a recording backdrop can cover the menu bar beneath it.
+        level = DemoMode.isOn ? NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 2) : .statusBar
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         isMovable = false
         backgroundColor = .clear
