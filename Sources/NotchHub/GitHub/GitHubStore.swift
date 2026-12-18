@@ -5,6 +5,15 @@ import os
 /// Polls GitHub every minute: review requests, my PRs, and Actions runs of the repos you watch.
 @MainActor
 final class GitHubStore: ObservableObject {
+
+    /// Sample PRs and runs; nothing is fetched (demo mode).
+    func loadDemo(reviews: [PullRequest], mine: [PullRequest], runs demoRuns: [WorkflowRun]) {
+        connection = .connected("you", .githubCLI)
+        reviewRequests = reviews
+        myPullRequests = mine
+        runs = demoRuns
+        lastUpdated = Date()
+    }
     enum Connection: Equatable { case checking, signedOut, connected(String, GitHubAuth.Source) }
 
     @Published private(set) var connection: Connection = .checking

@@ -37,15 +37,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.orderFrontRegardless()
         self.window = window
 
-        media.start()
         volume.start()
-        calendar.start()
-        meetings.start()
         system.start()
         claude.onAlert = { [weak self] session, alert in self?.announce(session, alert) }
-        claude.start()
         github.onAlert = { [weak self] alert in self?.announce(alert) }
-        github.start()
+        if DemoMode.isOn {
+            // Sample data only: no Calendar, Spotify/Chrome, Claude hooks or GitHub are touched.
+            calendar.loadDemo(DemoMode.events())
+            media.loadDemo(DemoMode.nowPlaying, artwork: DemoMode.artwork())
+            tasks.loadDemo(DemoMode.tasks())
+            claude.loadDemo(DemoMode.claudeSessions())
+            github.loadDemo(reviews: DemoMode.reviewRequests, mine: DemoMode.myPullRequests, runs: DemoMode.runs)
+        } else {
+            media.start()
+            calendar.start()
+            meetings.start()
+            claude.start()
+            github.start()
+        }
         installStatusItem()
         announceNewTracks()
         focus.onFinish = { [weak self] session in

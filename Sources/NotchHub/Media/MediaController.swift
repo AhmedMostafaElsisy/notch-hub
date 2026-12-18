@@ -5,6 +5,13 @@ import os
 /// Polls Spotify and YouTube-in-Chrome, picks the one to show, and sends play/pause/next/previous.
 @MainActor
 final class MediaController: ObservableObject {
+
+    /// A made-up track instead of Spotify or Chrome (demo mode).
+    func loadDemo(_ track: NowPlaying, artwork image: NSImage) {
+        nowPlaying = track
+        sampledAt = Date()
+        artwork = image
+    }
     @Published private(set) var nowPlaying: NowPlaying?
     /// When `nowPlaying` was read, so the view can advance the progress bar between polls.
     @Published private(set) var sampledAt = Date()

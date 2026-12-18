@@ -6,6 +6,12 @@ import os
 /// Reads this week's events from macOS Calendar (every account added in System Settings).
 @MainActor
 final class CalendarStore: ObservableObject {
+
+    /// Sample events instead of the Calendar app (demo mode).
+    func loadDemo(_ demo: [MeetingEvent]) {
+        access = .granted
+        events = demo
+    }
     enum Access: Equatable { case notAsked, granted, denied }
 
     @Published private(set) var access: Access = .notAsked

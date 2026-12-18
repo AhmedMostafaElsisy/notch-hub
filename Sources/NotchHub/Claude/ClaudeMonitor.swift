@@ -5,6 +5,14 @@ import os
 /// Claude Code sessions as reported by the hooks, plus installing those hooks.
 @MainActor
 final class ClaudeMonitor: ObservableObject {
+
+    /// Sample sessions; no hooks or socket (demo mode).
+    func loadDemo(_ demo: [String: ClaudeSession]) {
+        sessions = demo
+        hooksInstalled = true
+        hooksOutdated = false
+        serverState = .listening
+    }
     @Published private(set) var sessions: [String: ClaudeSession] = [:] { didSet { scheduleSave() } }
     @Published private(set) var serverState: ClaudeEventServer.State = .stopped
     @Published private(set) var hooksInstalled = false

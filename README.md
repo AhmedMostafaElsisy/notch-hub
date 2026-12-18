@@ -1,159 +1,295 @@
 <p align="center">
-  <img src="docs/icon.png" width="128" alt="NotchHub icon">
+  <img src="docs/icon.png" width="120" alt="NotchHub icon">
 </p>
 
 <h1 align="center">NotchHub</h1>
 
 <p align="center">
-  Your day, your music, your Mac and your work, in the MacBook notch.<br>
-  A small native macOS app. Hover the notch and a dark panel drops down.
+  <b>Turn the MacBook notch into your command center.</b><br>
+  Your meetings, your music, your tasks, your Mac, Claude Code and GitHub, one hover away.
 </p>
 
 <p align="center">
-  <a href="https://github.com/AhmedMostafaElsisy/notch-hub/releases/latest"><b>Download the latest .dmg</b></a>
-  · macOS 14 Sonoma or later · Free and open source (MIT)
+  <a href="https://github.com/AhmedMostafaElsisy/notch-hub/releases/latest"><img src="https://img.shields.io/github/v/release/AhmedMostafaElsisy/notch-hub?style=for-the-badge&label=Download&color=7c5cff" alt="Download"></a>
+  <img src="https://img.shields.io/badge/macOS-14%2B-111?style=for-the-badge&logo=apple&logoColor=white" alt="macOS 14+">
+  <img src="https://img.shields.io/badge/Swift-SwiftUI-F05138?style=for-the-badge&logo=swift&logoColor=white" alt="Swift">
+  <img src="https://img.shields.io/badge/license-MIT-2ea44f?style=for-the-badge" alt="MIT license">
 </p>
+
+<p align="center">
+  <img src="docs/screenshots/today.png" alt="NotchHub Today page: calendar with the next meeting, Now Playing with album cover, and today's tasks" width="900">
+</p>
+
+<p align="center"><sub>Hover the notch and the panel drops down. Move away and it tucks back in.</sub></p>
 
 ---
 
-## What it does
+## ✨ Why NotchHub
 
-The panel has two pages. Switch with **Today / Work** at the top right, or swipe left and right with two fingers.
+The notch sits in the middle of your screen doing nothing. NotchHub puts the things you check fifty times a day there:
+*when's my next call?*, *what's playing?*, *what's left today?*, *is CI green?*, *is Claude waiting for me?*
 
-### Today
+- 🪶 **Native and light.** Swift and SwiftUI, no Electron, no web views. It barely touches your CPU.
+- 🔒 **Private.** No account, no analytics, no server. Everything stays on your Mac.
+- 🆓 **Free and open source.** Including a storage cleaner that most apps charge for.
 
-| | |
-|---|---|
-| **Calendar** | Today or this week, from every calendar in the Mac Calendar app (Google, iCloud, Exchange…). One-click **Join** for Google Meet, Zoom and Teams. A day bar shows where you are: "Free until 4:40 PM · Standup in 1 h 20 m". |
-| **Meeting countdown** | In the last 10 minutes before a call, a countdown appears beside the notch. It turns red in the final 10 seconds and shows "Live" when the call starts. |
-| **Jingle** | A short sound that ends exactly as your call starts, so you're never late. Ships with an original countdown chime; add your own `.mp3` or `.m4a`. Snooze it, set quiet hours, or limit it to work hours. |
-| **Now Playing** | Spotify, and YouTube or YouTube Music in Chrome. The album cover fills the card, with play/pause, next, previous, seek, shuffle (Spotify), like (YouTube) and the Mac's volume on its blurred bottom. |
-| **Tasks** | A list for today. Add, tick off, drag to reorder. Unfinished tasks carry over to tomorrow. A focus timer (15, 25 or 50 min) counts down beside the notch. |
+## 🗓️ Today page
 
-### Work
+<table>
+<tr>
+<td width="50%" valign="top">
 
-| | |
-|---|---|
-| **System** | CPU, memory and disk as rings, a CPU graph, battery, network speed, and the app using the most CPU with a Quit button. |
-| **Clean up storage** | Frees space by clearing caches that rebuild themselves: app caches, Xcode DerivedData, iOS device support, Simulator, Gradle, npm and logs. Shows each size first, skips caches of open apps, and deletes only after you confirm with a click. |
-| **Claude Code** | Every Claude Code session: working, done, needs approval or has a question. When one needs you, the notch lights up with a sound. You can **Allow** or **Deny** a permission request right from the notch. |
-| **GitHub** | PRs waiting for your review, your own PRs with CI and review status, and the latest Actions runs of repos you pick. Approve, merge or re-run failed jobs from the panel. Alerts for new review requests and failed CI. |
+### Calendar
+- **Up next** card: what's next, in how long, on which app, with a big **Join** button
+- **Later today** with each calendar's colour, plus a timeline of your whole day
+- **Week** view with every day at a glance
+- Works with every calendar in the Mac Calendar app: Google, iCloud, Exchange, Outlook
+- One-click Join for **Google Meet, Zoom and Teams**
 
-When the panel is closed, the notch shows what matters next: the countdown, your next meeting, the
-cover of what's playing, a focus timer, open tasks, or an orange dot when Claude needs you.
+</td>
+<td width="50%" valign="top">
 
-## Install
+### Meeting countdown & jingle
+- A countdown appears beside the notch 10 minutes before a call
+- Turns red in the final seconds, then shows **Live**
+- An optional **jingle** that ends exactly as the call starts, so you're never late
+- Ships with an original chime; add your own `.mp3` or `.m4a`
+- Snooze, quiet hours and work-hours-only
 
-1. Download **NotchHub-x.y.z.dmg** from [Releases](https://github.com/AhmedMostafaElsisy/notch-hub/releases/latest).
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### Now Playing
+- **Spotify** and **YouTube / YouTube Music** in Chrome
+- The album cover fills the card, controls sit on a soft blur
+- Play, pause, next, previous, seek, shuffle, like
+- Mac volume and mute built in
+
+</td>
+<td valign="top">
+
+### Tasks
+- A simple list for today: add, tick off, drag to reorder
+- Unfinished tasks carry over to tomorrow
+- **Focus timer** (15, 25 or 50 min) that counts down in the notch
+
+</td>
+</tr>
+</table>
+
+<p align="center">
+  <img src="docs/screenshots/week.png" alt="Week view of the calendar" width="900">
+</p>
+
+## 💼 Work page
+
+<p align="center">
+  <img src="docs/screenshots/work.png" alt="NotchHub Work page: system rings, Claude Code sessions and GitHub reviews" width="900">
+</p>
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+### System
+- CPU, memory and disk as rings
+- CPU graph, battery, network speed
+- The app using the most CPU, with **Quit**
+- **Clean up storage**: clears caches that rebuild themselves (app caches, Xcode DerivedData, Simulator, Gradle, npm, logs). Shows sizes first and only deletes after you confirm.
+
+</td>
+<td width="33%" valign="top">
+
+### Claude Code
+- Every Claude Code session: working, done, **needs approval** or **has a question**
+- The notch lights up with a sound when one needs you
+- **Allow / Deny** permission requests right from the notch
+- **Open** jumps to the session's terminal or editor
+
+</td>
+<td width="33%" valign="top">
+
+### GitHub
+- PRs waiting for **your review**
+- **Your PRs** with CI and review status
+- Latest **Actions** runs for repos you pick
+- **Approve, merge, re-run** failed jobs from the panel
+- Alerts for new review requests and failed CI
+
+</td>
+</tr>
+</table>
+
+### When the panel is closed
+
+<p align="center">
+  <img src="docs/screenshots/closed.png" alt="The closed notch showing album art on the left, and Claude and sound bars on the right" width="600">
+</p>
+
+The notch stays quiet but useful: the meeting countdown, your next meeting, the cover of what's playing,
+the focus timer, open tasks, and an orange ✦ when Claude needs you.
+
+---
+
+## 🚀 Install
+
+1. **[Download the latest .dmg](https://github.com/AhmedMostafaElsisy/notch-hub/releases/latest)**
 2. Open it and drag **NotchHub** onto **Applications**.
-3. Open NotchHub from Applications. The app isn't notarized by Apple, so macOS blocks it the first time:
-   - Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to NotchHub.
-   - Or, in Terminal: `xattr -dr com.apple.quarantine /Applications/NotchHub.app`
-4. Hover the notch. NotchHub also puts a small icon in the menu bar with **Settings…** and **Quit**.
+3. Open NotchHub. It isn't notarized by Apple yet, so macOS blocks it the first time. Either:
+   - open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**, or
+   - run this once in Terminal:
+     ```bash
+     xattr -dr com.apple.quarantine /Applications/NotchHub.app
+     ```
+4. Hover the notch. 🎉
 
-To start it with your Mac, turn on **Start at login** in Settings → General.
+Turn on **Start at login** in Settings → General so it's always there.
+No notch? It still works: the panel drops from the top centre of your main screen.
 
 ### First-run permissions
 
-macOS asks for each one the first time it's needed. Everything stays on your Mac.
+macOS asks once for each, only when you use that feature.
 
 | Feature | macOS asks for | Why |
 |---|---|---|
-| Calendar | Calendars | To read your events. Click **Connect Calendar** in the Calendar card. |
-| Spotify / YouTube | Automation (Spotify, Google Chrome) | To read the current track and send play, pause, next. |
+| Calendar | Calendars | To read your events. Click **Connect Calendar** in the card. |
+| Spotify / YouTube | Automation for Spotify and Google Chrome | To read the track and send play, pause, next. |
 | YouTube controls | Chrome → View → Developer → **Allow JavaScript from Apple Events** | Without it you only see the tab title. |
 
-No calendar from Google? Add your Google account in **System Settings → Internet Accounts** and turn on Calendars.
+> **Google Calendar not showing?** Add your Google account in **System Settings → Internet Accounts** and turn on Calendars.
 
-## Set up the integrations
+## 🔌 Connect Claude Code and GitHub
 
-### Claude Code
+<details>
+<summary><b>Claude Code</b> (one click)</summary>
 
-In the **Claude Code** card, click **Set up**. NotchHub adds a few hooks to `~/.claude/settings.json`.
-Your other settings and hooks are kept, and a backup is saved as `settings.json.notchhub-backup`.
-Start a new Claude Code session and it appears in the card.
+<br>
 
-- The hooks talk to NotchHub over a private socket (`~/Library/Application Support/NotchHub/hook.sock`)
-  that only your account can open. If NotchHub isn't running, they do nothing and Claude Code carries on as usual.
-- **Allow / Deny from the notch:** when Claude asks for permission, the notch waits up to 30 seconds for
-  your click. If you don't answer, or you're already looking at that terminal, Claude shows its own dialog.
-  Nothing but a click in NotchHub can answer.
-- Remove the hooks any time from the `…` menu in the card. If NotchHub shows **Update**, click it after upgrading.
-- Want to see it without real sessions? Run `Scripts/demo-claude.sh` (and `Scripts/demo-claude.sh clear` after).
+In the **Claude Code** card, click **Set up**. NotchHub adds a few hooks to `~/.claude/settings.json`,
+keeps all your other settings and hooks, and saves a backup as `settings.json.notchhub-backup`.
+Start a new Claude Code session and it shows up.
 
-### GitHub
+- The hooks talk to NotchHub over a private socket only your user account can open. If NotchHub isn't running,
+  they do nothing and Claude Code carries on as usual.
+- **Allow / Deny:** the notch waits up to 30 seconds for your click; otherwise Claude shows its own prompt.
+  Only a click in NotchHub can answer.
+- Remove the hooks any time from the `…` menu in the card. After an upgrade, click **Update** if it appears.
+- Try it without real sessions: `Scripts/demo-claude.sh` (and `Scripts/demo-claude.sh clear` after).
 
-If you use the [GitHub CLI](https://cli.github.com) and have run `gh auth login`, there's nothing to do.
-Otherwise paste a personal access token in the GitHub card (scopes `repo` and `read:org`). It's stored in
-the macOS Keychain.
+</details>
 
-Use `…` → **Choose repos** to pick which repos to follow. Picked repos limit Reviews, My PRs, Actions and
-alerts. With none picked, Reviews and My PRs cover all your repos. Approve and Merge apply only to the commit
-you saw, so code pushed after you looked can't be approved or merged by accident.
+<details>
+<summary><b>GitHub</b> (nothing to do if you use the <code>gh</code> CLI)</summary>
 
-## Settings
+<br>
+
+If you've run `gh auth login`, NotchHub uses that. Otherwise paste a personal access token in the GitHub card
+(scopes `repo` and `read:org`); it's stored in the macOS Keychain.
+
+Use `…` → **Choose repos** to pick the repos to follow; that filters Reviews, My PRs, Actions and alerts.
+Approve and Merge only apply to the exact commit you saw, so code pushed after you looked can't slip through.
+
+</details>
+
+## ⚙️ Settings
 
 Open from the `…` menu in the panel or the menu bar icon.
 
-- **General:** start at login.
-- **Jingle:** pick a sound, preview it, add your own, snooze, quiet hours, work hours and days.
-- **Layout:** put each section on Today, Work, or hide it.
+- **General:** start at login
+- **Jingle:** sound, preview, add your own, snooze, quiet hours, work hours and days
+- **Layout:** put each section on Today, Work, or hide it
 
-## Privacy
+## 🔒 Privacy
 
-NotchHub has no account, no analytics and no server. Everything it reads stays on your Mac. It only talks to
-the internet for GitHub (api.github.com, with your own login). Your data lives in
-`~/Library/Application Support/NotchHub/` (tasks, your own jingles, Claude sessions).
+No account, no analytics, no server. NotchHub only goes online to talk to GitHub, with your own login.
+Your data lives in `~/Library/Application Support/NotchHub/`.
 
-## Build from source
+## ❓ FAQ
 
-You need Xcode 16 or later (or the Swift toolchain) on macOS 14+.
+<details>
+<summary><b>Does it work without a notch?</b></summary>
+<br>Yes. On a Mac without a notch, the panel drops from the top centre of the main screen. With an external display attached to a MacBook, it stays on the MacBook's notch.
+</details>
+
+<details>
+<summary><b>Does it slow my Mac down?</b></summary>
+<br>No. It's a native app that checks things on a timer (every few seconds for system stats, every minute for GitHub) and sleeps the rest of the time.
+</details>
+
+<details>
+<summary><b>Is the storage cleaner safe?</b></summary>
+<br>It only offers caches that apps and tools rebuild on their own. It shows every item and its size first, skips caches of apps that are open, never touches documents, projects or Xcode archives, and deletes nothing until you confirm.
+</details>
+
+<details>
+<summary><b>Why does macOS say it can't check the app?</b></summary>
+<br>The app isn't notarized by Apple yet (that needs a paid developer account). Use <b>Open Anyway</b> or the <code>xattr</code> command from Install. You can also build it yourself from source.
+</details>
+
+<details>
+<summary><b>Apple Music? Other browsers?</b></summary>
+<br>Not yet. Spotify and YouTube in Chrome are supported today. Pull requests are welcome.
+</details>
+
+## 🛠️ Build from source
+
+You need Xcode 16+ (or the Swift toolchain) on macOS 14+.
 
 ```bash
 git clone https://github.com/AhmedMostafaElsisy/notch-hub.git
 cd notch-hub
-swift test                      # runs the test suite
-Scripts/bundle.sh debug         # builds build/NotchHub.app
+swift test                  # run the test suite
+Scripts/bundle.sh debug     # build build/NotchHub.app
 open build/NotchHub.app
 ```
 
-- `Scripts/make-dmg.sh` builds a release app and `build/NotchHub-<version>.dmg`. Shared builds are signed ad hoc.
-- `Scripts/bundle.sh` signs with your first "Apple Development" certificate if you have one (free with any
-  Apple ID in Xcode → Settings → Accounts), so macOS keeps permissions across rebuilds. Otherwise it signs
-  ad hoc. To pick a certificate, set `NOTCHHUB_SIGN_IDENTITY` or put its SHA-1 in `.signing-identity` (ignored by git).
-- The icon is drawn by `Scripts/make-icon.swift` and the built-in chime by `Scripts/make-chime.py`.
+**Demo mode** fills every section with made-up data, handy for trying the app or taking screenshots.
+It doesn't read your calendar, music, Claude Code or GitHub:
 
-Handy while developing:
+```bash
+open --env NOTCHHUB_DEMO=1 --env NOTCHHUB_PIN_OPEN=1 build/NotchHub.app
+```
+
+<details>
+<summary>More for developers</summary>
+
+<br>
+
+- `Scripts/make-dmg.sh` builds a release app and `build/NotchHub-<version>.dmg` (signed ad hoc).
+- `Scripts/bundle.sh` signs with your first "Apple Development" certificate if you have one, so macOS keeps
+  permissions across rebuilds. Pick one with `NOTCHHUB_SIGN_IDENTITY` or a SHA-1 in `.signing-identity` (git-ignored).
+- The icon is drawn by `Scripts/make-icon.swift`, the built-in chime by `Scripts/make-chime.py`.
 
 | Variable | Effect |
 |---|---|
+| `NOTCHHUB_DEMO=1` | Made-up sample data in every section. |
 | `NOTCHHUB_PIN_OPEN=1` | Keep the panel open. |
-| `NOTCHHUB_PAGE=Today` or `Work` | Open on that page. |
+| `NOTCHHUB_PAGE=Today` / `Work` | Open on that page. |
+| `NOTCHHUB_CALENDAR_RANGE=week` | Open the calendar on Week. |
 | `NOTCHHUB_DATA_DIR=<folder>` | Use another folder for tasks, jingles and the Claude socket. |
-| `NOTCHHUB_CLEANUP_HOME=<folder>` | Point Clean up at a fake home folder, so real caches are never touched. |
+| `NOTCHHUB_CLEANUP_HOME=<folder>` | Point Clean up at a fake home folder. |
 | `NOTCHHUB_OPEN_SETTINGS=1` | Open Settings at launch. |
 | `CLAUDE_CONFIG_DIR=<folder>` | Use another Claude Code settings folder. |
 
-For example: `open --env NOTCHHUB_PIN_OPEN=1 --env NOTCHHUB_PAGE=Work build/NotchHub.app`
-
-### Project layout
-
 ```
-Sources/NotchHubCore/   Pure logic (calendar, countdown, media parsing, GitHub, Claude hooks, tasks…), fully tested
+Sources/NotchHubCore/   Pure logic (calendar, countdown, media, GitHub, Claude hooks, tasks…), fully tested
 Sources/NotchHub/       The app: notch window, SwiftUI views, system integrations
 Tests/                  Swift Testing suites for NotchHubCore
-Scripts/                Build, .dmg, icon, chime and Claude demo scripts
-Resources/              App icon and the built-in jingle
+Scripts/                Build, .dmg, icon, chime and demo scripts
+Resources/              App icon and the built-in chime
 ```
 
-## Contributing
+</details>
 
-Issues and pull requests are welcome. Please add or update tests in `Tests/` for logic changes and run
-`swift test` before opening a PR.
+## 🤝 Contributing
 
-## License
+Ideas, issues and pull requests are welcome. For logic changes, add tests in `Tests/` and run `swift test`.
+If NotchHub is useful to you, a ⭐ helps others find it.
+
+## 📄 License
 
 [MIT](LICENSE) © 2026 Ahmed Mostafa.
-
-The notch window and geometry approach is adapted from [Agent Isle](https://github.com/DevLab-Technologies/agent-isle)
-(MIT); see [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).
+The notch window approach is adapted from [Agent Isle](https://github.com/DevLab-Technologies/agent-isle) (MIT);
+see [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).

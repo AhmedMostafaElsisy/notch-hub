@@ -5,6 +5,9 @@ import os
 /// Today's tasks, saved as JSON in ~/Library/Application Support/NotchHub/tasks.json.
 @MainActor
 final class TaskStore: ObservableObject {
+
+    /// Sample tasks (demo mode; saved only in the demo's temporary folder).
+    func loadDemo(_ demo: TaskList) { update(demo) }
     @Published private(set) var list = TaskList()
     @Published private(set) var lastError: String?
 

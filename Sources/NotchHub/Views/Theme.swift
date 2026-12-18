@@ -13,6 +13,12 @@ enum Theme {
     static let background = Color.black
     /// Needs you (Claude approval, a question, a warning).
     static let attention = Color.orange
+
+    /// An event's calendar colour, brightened a little for the dark panel; blue when it has none.
+    static func eventColor(_ event: MeetingEvent) -> Color {
+        guard let c = event.color else { return Accent.calendar }
+        return Color(red: min(1, c.red * 1.1 + 0.05), green: min(1, c.green * 1.1 + 0.05), blue: min(1, c.blue * 1.1 + 0.05))
+    }
     /// Broken or urgent (failed CI, last seconds before a call, critical resource).
     static let danger = Color(red: 1, green: 0.36, blue: 0.33)
 

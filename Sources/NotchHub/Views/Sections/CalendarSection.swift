@@ -5,7 +5,7 @@ import SwiftUI
 struct CalendarSection: View {
     @EnvironmentObject var calendar: CalendarStore
     @EnvironmentObject var meetings: MeetingController
-    @State private var range: Range = .today
+    @State private var range: Range = ProcessInfo.processInfo.environment["NOTCHHUB_CALENDAR_RANGE"] == "week" ? .week : .today
 
     enum Range: Hashable { case today, week }
 
@@ -31,21 +31,32 @@ struct CalendarSection: View {
 
     private var list: some View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
-            let days = CalendarDays.group(calendar.events, from: context.date,
-                                          days: range == .today ? 1 : CalendarStore.daysAhead, calendar: .current)
+            let now = DemoMode.calendarTime(context.date)
             VStack(spacing: 8) {
                 ScrollView(.vertical, showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        if meetings.phase.isActive { NextCallBanner() }
-                        ForEach(days) { DaySectionView(section: $0, now: context.date, showHeader: range == .week) }
+                    Group {
+                        if range == .today { TodayAgenda(now: now) } else { week(now) }
                     }
-                    .padding(.bottom, 4)
+                    .padding(.bottom, 10)
                 }
+                // Rows that scroll off fade out instead of being cut in half.
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.82),
+                                             .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
                 if range == .today {
-                    DayStrip(timeline: DayTimeline(events: calendar.events, day: context.date, calendar: .current),
-                             now: context.date)
+                    let agenda = Agenda.today(calendar.events, now: now, calendar: .current)
+                    DayStrip(timeline: DayTimeline(events: calendar.events, day: now, calendar: .current),
+                             now: now, allDay: agenda.allDay,
+                             // The Up next card already says what's next; the strip just shows the shape of the day.
+                             showStatus: agenda.upNext == nil)
                 }
             }
+        }
+    }
+
+    private func week(_ now: Date) -> some View {
+        let days = CalendarDays.group(calendar.events, from: now, days: CalendarStore.daysAhead, calendar: .current)
+        return VStack(alignment: .leading, spacing: 10) {
+            ForEach(days) { DaySectionView(section: $0, now: now) }
         }
     }
 
@@ -75,23 +86,167 @@ struct NextCallBanner: View {
     }
 }
 
+/// Today: the next meeting as a big card, then what's left, all-day events and a line for earlier ones.
+struct TodayAgenda: View {
+    @EnvironmentObject var calendar: CalendarStore
+    @EnvironmentObject var meetings: MeetingController
+    let now: Date
+
+    var body: some View {
+        let agenda = Agenda.today(calendar.events, now: now, calendar: .current)
+        VStack(alignment: .leading, spacing: 8) {
+            if meetings.phase.isActive {
+                NextCallBanner()
+            } else if let next = agenda.upNext {
+                UpNextCard(event: next, now: now)
+            } else {
+                FreeNote(tomorrow: agenda.tomorrowFirst, hadMeetings: !agenda.earlier.isEmpty)
+            }
+            let later = meetings.phase.isActive
+                ? agenda.later.filter { $0.id != meetings.phase.event?.id } + [agenda.upNext].compactMap { $0 }
+                    .filter { $0.id != meetings.phase.event?.id }
+                : agenda.later
+            if !later.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    Caption(text: "Later today")
+                    ForEach(later.sorted { $0.start < $1.start }) { EventRow(event: $0, now: now) }
+                }
+            }
+            if !agenda.earlier.isEmpty && agenda.upNext == nil {
+                Label("\(agenda.earlier.count) earlier today", systemImage: "checkmark.circle")
+                    .font(.system(size: 10)).foregroundStyle(Theme.tertiary)
+                    .help(agenda.earlier.map(\.title).joined(separator: ", "))
+            }
+        }
+    }
+}
+
+/// The next (or current) meeting: when, how long, which app, and a big Join.
+struct UpNextCard: View {
+    @EnvironmentObject var meetings: MeetingController
+    let event: MeetingEvent
+    let now: Date
+
+    var body: some View {
+        let tint = Theme.eventColor(event)
+        let live = event.isHappening(at: now)
+        HStack(alignment: .center, spacing: 10) {
+            RoundedRectangle(cornerRadius: 2).fill(tint).frame(width: 3)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 5) {
+                    if live { Circle().fill(Theme.danger).frame(width: 6, height: 6) }
+                    Text(((live ? "Now" : "Up next") + " · " + Agenda.whenText(event, now: now)).uppercased())
+                        .lineLimit(1)
+                        .font(.system(size: 9, weight: .bold)).tracking(0.5)
+                        .foregroundStyle(live ? Theme.danger : tint)
+                }
+                Text(event.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1)
+                HStack(spacing: 5) {
+                    Text(event.start.formatted(.dateTime.hour().minute())).monospacedDigit().fixedSize()
+                    Text("·")
+                    Text(Agenda.durationText(event)).fixedSize()
+                    if let provider = CallProvider(url: event.joinURL) {
+                        Text("·")
+                        Text(provider.shortName).fixedSize()
+                    }
+                }
+                .font(.system(size: 10)).foregroundStyle(Theme.secondary).lineLimit(1)
+            }
+            Spacer(minLength: 6)
+            if event.joinURL != nil {
+                Button { meetings.join(event) } label: {
+                    Text("Join")
+                        .font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
+                        .padding(.horizontal, 14).padding(.vertical, 6)
+                        .background(tint, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .help("Join on \(CallProvider(url: event.joinURL)?.name ?? "the call")")
+            }
+        }
+        .padding(.horizontal, 10).padding(.vertical, 8)
+        .background(
+            LinearGradient(colors: [tint.opacity(0.22), tint.opacity(0.08)], startPoint: .leading, endPoint: .trailing),
+            in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(tint.opacity(0.25)))
+        .help(event.calendarName ?? "")
+    }
+
+}
+
+/// No meetings left today.
+struct FreeNote: View {
+    let tomorrow: MeetingEvent?
+    let hadMeetings: Bool
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: hadMeetings ? "checkmark.seal.fill" : "sun.max.fill")
+                .font(.system(size: 18)).foregroundStyle(Theme.Accent.calendar)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(hadMeetings ? "Done for today" : "No meetings today")
+                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.text)
+                if let tomorrow {
+                    Text("Tomorrow \(tomorrow.start.formatted(.dateTime.hour().minute())) · \(tomorrow.title)")
+                        .font(.system(size: 10)).foregroundStyle(Theme.secondary).lineLimit(1)
+                } else {
+                    Text("Your calendar is clear").font(.system(size: 10)).foregroundStyle(Theme.secondary)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(10)
+        .background(Theme.Accent.calendar.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
+struct AllDayChips: View {
+    let events: [MeetingEvent]
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(events.prefix(3)) { e in
+                Text(e.title).font(.system(size: 9, weight: .medium)).lineLimit(1)
+                    .foregroundStyle(Theme.text)
+                    .padding(.horizontal, 7).padding(.vertical, 2)
+                    .background(Theme.eventColor(e).opacity(0.25), in: Capsule())
+            }
+            if events.count > 3 {
+                Text("+\(events.count - 3)").font(.system(size: 9)).foregroundStyle(Theme.tertiary)
+            }
+        }
+    }
+}
+
+struct Caption: View {
+    let text: String
+    var body: some View {
+        Text(text.uppercased()).font(.system(size: 9, weight: .semibold)).tracking(0.6)
+            .foregroundStyle(Theme.tertiary).padding(.bottom, 2)
+    }
+}
+
+/// One day in the Week view: a date badge, then its meetings.
 struct DaySectionView: View {
     let section: DaySection
     let now: Date
-    let showHeader: Bool
 
     var body: some View {
+        let isToday = Calendar.current.isDate(section.day, inSameDayAs: now)
         VStack(alignment: .leading, spacing: 3) {
-            if showHeader {
+            HStack(spacing: 6) {
+                Text(section.day.formatted(.dateTime.day()))
+                    .font(.system(size: 10, weight: .bold)).monospacedDigit()
+                    .foregroundStyle(isToday ? .white : Theme.text)
+                    .frame(width: 20, height: 20)
+                    .background(isToday ? Theme.Accent.calendar : Theme.fillStrong, in: Circle())
                 Text(Self.title(for: section.day, now: now))
-                    .font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.tertiary)
-                    .textCase(.uppercase).tracking(0.6)
+                    .font(.system(size: 10, weight: .semibold)).foregroundStyle(isToday ? Theme.text : Theme.secondary)
+                Spacer(minLength: 4)
+                Text(section.events.isEmpty ? "Free" : "\(section.events.count) event\(section.events.count == 1 ? "" : "s")")
+                    .font(.system(size: 9)).foregroundStyle(Theme.tertiary)
             }
-            if section.events.isEmpty {
-                EmptyNote(text: showHeader ? "Nothing planned" : "No meetings today")
-            } else {
-                ForEach(section.events) { EventRow(event: $0, now: now) }
-            }
+            ForEach(section.events) { EventRow(event: $0, now: now).padding(.leading, 26) }
         }
     }
 
@@ -99,7 +254,7 @@ struct DaySectionView: View {
         let cal = Calendar.current
         if cal.isDate(day, inSameDayAs: now) { return "Today" }
         if let tomorrow = cal.date(byAdding: .day, value: 1, to: now), cal.isDate(day, inSameDayAs: tomorrow) { return "Tomorrow" }
-        return day.formatted(.dateTime.weekday(.wide).day().month(.abbreviated))
+        return day.formatted(.dateTime.weekday(.wide))
     }
 }
 
@@ -112,21 +267,30 @@ struct EventRow: View {
         let ended = event.hasEnded(at: now)
         let happening = event.isHappening(at: now) && !event.isAllDay
         HStack(spacing: 8) {
+            Circle().fill(Theme.eventColor(event)).frame(width: 6, height: 6)
             Text(timeText)
                 .font(.system(size: 10, weight: .medium)).monospacedDigit()
                 .foregroundStyle(happening ? Theme.text : Theme.secondary)
                 .lineLimit(1).fixedSize()
-                .frame(minWidth: 46, alignment: .leading)
-            Capsule().fill(happening ? Theme.Accent.calendar : Theme.Accent.calendar.opacity(0.35)).frame(width: 2, height: 16)
+                .frame(minWidth: 50, alignment: .leading)
             Text(event.title)
-                .font(.system(size: 12, weight: happening ? .semibold : .regular))
+                .font(.system(size: 11.5, weight: happening ? .semibold : .regular))
                 .foregroundStyle(Theme.text).lineLimit(1)
             Spacer(minLength: 4)
+            if !event.isAllDay {
+                Text(Agenda.durationText(event)).font(.system(size: 9)).foregroundStyle(Theme.tertiary).fixedSize()
+            }
             if event.joinURL != nil && !ended {
-                CapsuleButton(title: "Join", tint: happening ? Theme.Accent.calendar : nil) { meetings.join(event) }
+                Button { meetings.join(event) } label: {
+                    Image(systemName: "video.fill").font(.system(size: 9))
+                        .foregroundStyle(Theme.eventColor(event))
+                        .frame(width: 22, height: 18)
+                        .background(Theme.eventColor(event).opacity(0.15), in: Capsule())
+                }
+                .buttonStyle(.plain).help("Join on \(CallProvider(url: event.joinURL)?.name ?? "the call")")
             }
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 3)
         .opacity(ended ? 0.4 : 1)
         .help(event.calendarName ?? "")
     }
@@ -196,10 +360,16 @@ struct CountdownBadge: View {
 struct DayStrip: View {
     let timeline: DayTimeline
     let now: Date
+    var allDay: [MeetingEvent] = []
+    var showStatus = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            statusLine
+            if showStatus {
+                statusLine
+            } else if !allDay.isEmpty {
+                AllDayChips(events: allDay)
+            }
             bar
             hourLabels
         }

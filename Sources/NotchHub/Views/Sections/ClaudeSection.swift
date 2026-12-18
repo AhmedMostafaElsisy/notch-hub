@@ -68,9 +68,10 @@ private struct SessionRow: View {
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(spacing: 5) {
                         Text(session.projectName).font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(Theme.text).lineLimit(1).layoutPriority(1)
+                            .foregroundStyle(Theme.text).lineLimit(1).fixedSize().layoutPriority(2)
+                        // The project name wins; the status shortens first.
                         Text(statusText).font(.system(size: 10)).foregroundStyle(needsYou ? Theme.attention : Theme.tertiary)
-                            .lineLimit(1).fixedSize()
+                            .lineLimit(1)
                     }
                     Text(subtitle).font(.system(size: 10)).foregroundStyle(Theme.secondary).lineLimit(1)
                 }
