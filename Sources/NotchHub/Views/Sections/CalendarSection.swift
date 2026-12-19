@@ -13,6 +13,7 @@ struct CalendarSection: View {
         SectionCard(title: "Calendar", symbol: "calendar", accent: Theme.Accent.calendar) {
             HStack(spacing: 6) {
                 PillPicker(options: [(Range.today, "Today"), (.week, "Week")], selection: $range)
+                if calendar.access == .granted { RefreshButton() }
                 JingleMenu()
             }
         } content: {
@@ -141,7 +142,7 @@ struct UpNextCard: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 5) {
                     if live { Circle().fill(Theme.danger).frame(width: 6, height: 6) }
-                    Text(((live ? "Now" : "Up next") + " · " + Agenda.whenText(event, now: now)).uppercased())
+                    Text((live ? Agenda.whenText(event, now: now) : "Up next · " + Agenda.whenText(event, now: now)).uppercased())
                         .lineLimit(1)
                         .font(.system(size: 9, weight: .bold)).tracking(0.5)
                         .foregroundStyle(live ? Theme.danger : tint)
@@ -525,5 +526,25 @@ struct GoogleCalendarHint: View {
         }
         .padding(8)
         .background(Theme.Accent.calendar.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+}
+
+/// Syncs the calendar accounts now and reloads; spins while it works.
+struct RefreshButton: View {
+    @EnvironmentObject var calendar: CalendarStore
+
+    var body: some View {
+        Button { calendar.refresh() } label: {
+            Image(systemName: "arrow.clockwise")
+                .font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.secondary)
+                .rotationEffect(.degrees(calendar.isRefreshing ? 360 : 0))
+                .animation(calendar.isRefreshing ? .linear(duration: 0.8).repeatForever(autoreverses: false) : .default,
+                           value: calendar.isRefreshing)
+                .frame(width: 18, height: 18).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(calendar.isRefreshing)
+        .help("Refresh calendar")
+        .accessibilityLabel("Refresh calendar")
     }
 }

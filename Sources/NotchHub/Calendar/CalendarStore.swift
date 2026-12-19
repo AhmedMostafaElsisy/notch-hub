@@ -17,6 +17,8 @@ final class CalendarStore: ObservableObject {
     @Published private(set) var access: Access = .notAsked
     /// Events from the start of today through the next 7 days.
     @Published private(set) var events: [MeetingEvent] = []
+    /// True for a moment after the refresh button, so it can spin.
+    @Published private(set) var isRefreshing = false
 
     static let daysAhead = 7
 
@@ -71,6 +73,21 @@ final class CalendarStore: ObservableObject {
     func openInternetAccounts() {
         if let url = URL(string: "x-apple.systempreferences:com.apple.Internet-Accounts-Settings.extension") {
             NSWorkspace.shared.open(url)
+        }
+    }
+
+    /// The refresh button: asks macOS to sync Google, Exchange and iCloud accounts now, and reloads.
+    /// Changes that a sync brings in later arrive through `EKEventStoreChanged`; a second reload
+    /// a few seconds on catches accounts that sync quickly without sending it.
+    func refresh() {
+        guard access == .granted, !isRefreshing else { return }
+        isRefreshing = true
+        store.refreshSourcesIfNecessary()
+        reload()
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(3))
+            self?.reload()
+            self?.isRefreshing = false
         }
     }
 
