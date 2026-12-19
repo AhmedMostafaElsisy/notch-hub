@@ -48,7 +48,7 @@ The notch sits in the middle of your screen doing nothing. NotchHub puts the thi
 - **Later today** with each calendar's colour, plus a timeline of your whole day
 - **Week** view with every day at a glance
 - Works with every calendar in the Mac Calendar app: Google, iCloud, Exchange, Outlook
-- One-click Join for **Google Meet, Zoom and Teams**
+- One-click Join for **Google Meet, Zoom and Teams**: click any meeting to join it
 
 </td>
 <td width="50%" valign="top">
@@ -66,7 +66,8 @@ The notch sits in the middle of your screen doing nothing. NotchHub puts the thi
 <td valign="top">
 
 ### Now Playing
-- **Spotify** and **YouTube / YouTube Music** in Chrome
+- **Spotify** (the app or the web player) and **YouTube / YouTube Music** in Chrome
+- Lots of tabs open? Pick exactly which player or YouTube tab to control, or leave it on **Auto**
 - The album cover fills the card, controls sit on a soft blur
 - Play, pause, next, previous, seek, shuffle, like
 - Mac volume and mute built in
@@ -160,7 +161,7 @@ macOS asks once for each, only when you use that feature.
 |---|---|---|
 | Calendar | Calendars | To read your events. Click **Connect Calendar** in the card. |
 | Spotify / YouTube | Automation for Spotify and Google Chrome | To read the track and send play, pause, next. |
-| YouTube controls | Chrome → View → Developer → **Allow JavaScript from Apple Events** | Without it you only see the tab title. |
+| YouTube & Spotify Web controls | Chrome → View → Developer → **Allow JavaScript from Apple Events** | Without it you only see the tab title. |
 
 > **Google Calendar not showing?** Add your Google account in **System Settings → Internet Accounts** and turn on Calendars.
 
@@ -234,7 +235,7 @@ Your data lives in `~/Library/Application Support/NotchHub/`.
 
 <details>
 <summary><b>Apple Music? Other browsers?</b></summary>
-<br>Not yet. Spotify and YouTube in Chrome are supported today. Pull requests are welcome.
+<br>Not yet. The Spotify app, plus YouTube, YouTube Music and the Spotify web player in Chrome, are supported today. Pull requests are welcome.
 </details>
 
 ## 🛠️ Build from source

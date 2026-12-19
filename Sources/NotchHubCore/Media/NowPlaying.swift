@@ -4,22 +4,30 @@ import Foundation
 public enum PlaybackSource: String, Sendable, CaseIterable {
     case spotify
     case youtube
+    /// Spotify's web player (open.spotify.com) in a Chrome tab.
+    case spotifyWeb
 
     public var displayName: String {
         switch self {
         case .spotify: return "Spotify"
         case .youtube: return "YouTube"
+        case .spotifyWeb: return "Spotify Web"
         }
     }
 
-    /// Spotify's AppleScript can seek and shuffle but not like; YouTube can seek and like.
+    /// Spotify's AppleScript can seek and shuffle but not like; YouTube can seek and like;
+    /// the Spotify web player is driven through its buttons, so only play/pause/next/previous.
     public func supports(_ command: MediaCommand) -> Bool {
         switch (self, command) {
-        case (_, .playPause), (_, .next), (_, .previous), (_, .seek): return true
+        case (_, .playPause), (_, .next), (_, .previous): return true
+        case (.spotify, .seek), (.youtube, .seek): return true
         case (.spotify, .toggleShuffle), (.youtube, .like): return true
-        case (.spotify, .like), (.youtube, .toggleShuffle): return false
+        case (.spotifyWeb, _), (.spotify, .like), (.youtube, .toggleShuffle): return false
         }
     }
+
+    /// True for players that live in a Chrome tab.
+    public var isBrowserTab: Bool { self != .spotify }
 }
 
 /// A snapshot of one player's current track. Immutable: a new value per poll.
@@ -64,7 +72,7 @@ public enum MediaCommand: Equatable, Sendable {
 }
 
 /// A Chrome tab, addressed by the ids AppleScript gives it.
-public struct ChromeTab: Equatable, Sendable {
+public struct ChromeTab: Hashable, Sendable {
     public let windowID: Int
     public let tabID: Int
     public init(windowID: Int, tabID: Int) {
@@ -73,7 +81,23 @@ public struct ChromeTab: Equatable, Sendable {
     }
 }
 
-/// A YouTube tab found in Chrome, with what we could read from it.
+/// One player the user can pick: the Spotify app, or one Chrome tab.
+public enum MediaSourceID: Hashable, Sendable {
+    case spotifyApp
+    case chromeTab(ChromeTab)
+}
+
+/// A player found on this poll, with what it is playing.
+public struct MediaCandidate: Equatable, Sendable, Identifiable {
+    public let id: MediaSourceID
+    public let nowPlaying: NowPlaying
+    public init(id: MediaSourceID, nowPlaying: NowPlaying) {
+        self.id = id
+        self.nowPlaying = nowPlaying
+    }
+}
+
+/// A YouTube or Spotify Web tab found in Chrome, with what we could read from it.
 public struct ChromeMediaTab: Equatable, Sendable {
     public let tab: ChromeTab
     public let nowPlaying: NowPlaying

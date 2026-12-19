@@ -8,6 +8,13 @@ public struct RGB: Equatable, Hashable, Sendable {
         self.green = green
         self.blue = blue
     }
+
+    /// True when white text on this colour would be hard to read (relative luminance above ~0.5).
+    public var isLight: Bool {
+        func linear(_ c: Double) -> Double { c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
+        let luminance = 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+        return luminance > 0.45
+    }
 }
 
 /// One calendar event, as the hub needs it. Immutable.

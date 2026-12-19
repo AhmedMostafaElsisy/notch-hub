@@ -19,6 +19,10 @@ enum Theme {
         guard let c = event.color else { return Accent.calendar }
         return Color(red: min(1, c.red * 1.1 + 0.05), green: min(1, c.green * 1.1 + 0.05), blue: min(1, c.blue * 1.1 + 0.05))
     }
+    /// Text that reads on a button filled with the event's colour.
+    static func textOnEventColor(_ event: MeetingEvent) -> Color {
+        (event.color?.isLight ?? false) ? .black.opacity(0.85) : .white
+    }
     /// Broken or urgent (failed CI, last seconds before a call, critical resource).
     static let danger = Color(red: 1, green: 0.36, blue: 0.33)
 

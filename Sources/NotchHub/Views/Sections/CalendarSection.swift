@@ -18,8 +18,11 @@ struct CalendarSection: View {
         } content: {
             switch calendar.access {
             case .notAsked:
-                prompt("Show your meetings from the Mac Calendar app (add Google in System Settings → Internet Accounts).",
-                       button: "Connect Calendar") { calendar.requestAccess() }
+                VStack(alignment: .leading, spacing: 10) {
+                    prompt("Show your meetings from the calendars on this Mac: Google, Outlook, iCloud and more.",
+                           button: "Connect Calendar") { calendar.requestAccess() }
+                    GoogleCalendarHint()
+                }
             case .denied:
                 prompt("Calendar access is off: System Settings → Privacy & Security → Calendars.",
                        button: "Open Settings") { calendar.openPrivacySettings() }
@@ -56,6 +59,8 @@ struct CalendarSection: View {
     private func week(_ now: Date) -> some View {
         let days = CalendarDays.group(calendar.events, from: now, days: CalendarStore.daysAhead, calendar: .current)
         return VStack(alignment: .leading, spacing: 10) {
+            // A whole empty week usually means the work calendar isn't on this Mac yet.
+            if calendar.events.isEmpty { GoogleCalendarHint() }
             ForEach(days) { DaySectionView(section: $0, now: now) }
         }
     }
@@ -101,6 +106,7 @@ struct TodayAgenda: View {
                 UpNextCard(event: next, now: now)
             } else {
                 FreeNote(tomorrow: agenda.tomorrowFirst, hadMeetings: !agenda.earlier.isEmpty)
+                if calendar.events.isEmpty { GoogleCalendarHint() }
             }
             let later = meetings.phase.isActive
                 ? agenda.later.filter { $0.id != meetings.phase.event?.id } + [agenda.upNext].compactMap { $0 }
@@ -156,7 +162,7 @@ struct UpNextCard: View {
             if event.joinURL != nil {
                 Button { meetings.join(event) } label: {
                     Text("Join")
-                        .font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
+                        .font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.textOnEventColor(event))
                         .padding(.horizontal, 14).padding(.vertical, 6)
                         .background(tint, in: Capsule())
                 }
@@ -169,7 +175,9 @@ struct UpNextCard: View {
             LinearGradient(colors: [tint.opacity(0.22), tint.opacity(0.08)], startPoint: .leading, endPoint: .trailing),
             in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(tint.opacity(0.25)))
-        .help(event.calendarName ?? "")
+        .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .onTapGesture { meetings.open(event, now: now) }
+        .help(OpenEvent.help(event, now: now))
     }
 
 }
@@ -262,6 +270,7 @@ struct EventRow: View {
     @EnvironmentObject var meetings: MeetingController
     let event: MeetingEvent
     let now: Date
+    @State private var hovering = false
 
     var body: some View {
         let ended = event.hasEnded(at: now)
@@ -290,9 +299,14 @@ struct EventRow: View {
                 .buttonStyle(.plain).help("Join on \(CallProvider(url: event.joinURL)?.name ?? "the call")")
             }
         }
-        .padding(.vertical, 3)
+        .padding(.vertical, 3).padding(.horizontal, 4)
+        .background(hovering ? Color.white.opacity(0.06) : .clear, in: RoundedRectangle(cornerRadius: 6))
+        .padding(.horizontal, -4)
         .opacity(ended ? 0.4 : 1)
-        .help(event.calendarName ?? "")
+        .contentShape(Rectangle())
+        .onHover { hovering = $0 }
+        .onTapGesture { meetings.open(event, now: now) }
+        .help(OpenEvent.help(event, now: now))
     }
 
     private var timeText: String {
@@ -466,5 +480,40 @@ struct DayStrip: View {
     private static func hour(_ h: Int) -> String {
         let date = Calendar.current.date(bySettingHour: h % 24, minute: 0, second: 0, of: Date()) ?? Date()
         return date.formatted(.dateTime.hour())
+    }
+}
+
+/// What clicking a meeting does: join its call while it still can be joined, else show it in Calendar.
+enum OpenEvent {
+    static func canJoin(_ event: MeetingEvent, now: Date) -> Bool {
+        event.joinURL != nil && !event.hasEnded(at: now)
+    }
+
+    static func help(_ event: MeetingEvent, now: Date) -> String {
+        let name = event.calendarName.map { " · \($0)" } ?? ""
+        return canJoin(event, now: now)
+            ? "Click to join on \(CallProvider(url: event.joinURL)?.name ?? "the call")\(name)"
+            : "Click to open in Calendar\(name)"
+    }
+}
+
+/// "Using Google Calendar? Add your account" with a button to Internet Accounts.
+struct GoogleCalendarHint: View {
+    @EnvironmentObject var calendar: CalendarStore
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "person.crop.circle.badge.plus").font(.system(size: 13))
+                .foregroundStyle(Theme.Accent.calendar)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Using Google Calendar?").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.text)
+                Text("Add your Google account and turn on Calendars.")
+                    .font(.system(size: 9.5)).foregroundStyle(Theme.secondary).lineLimit(2)
+            }
+            Spacer(minLength: 4)
+            CapsuleButton(title: "Add account", tint: Theme.Accent.calendar) { calendar.openInternetAccounts() }
+        }
+        .padding(8)
+        .background(Theme.Accent.calendar.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }

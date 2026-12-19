@@ -38,15 +38,24 @@ public enum MediaScripts {
         return "tell application id \"com.spotify.client\" to \(verb)"
     }
 
-    /// JavaScript run inside a YouTube tab; returns JSON or throws if scripting is blocked.
+    /// JavaScript run inside a YouTube or Spotify Web tab; returns JSON or throws if scripting is blocked.
+    /// Spotify's page loops muted "Canvas" videos, so there the media session and the play button
+    /// say whether music plays, and the times come from the player bar's text.
     static let youtubeProbeJS = """
-    (function(){var v=document.querySelector('video');var m=navigator.mediaSession&&navigator.mediaSession.metadata;\
+    (function(){var ms=navigator.mediaSession;var m=ms&&ms.metadata;\
     var art=m&&m.artwork&&m.artwork.length?m.artwork[m.artwork.length-1].src:'';\
+    if(location.host==='open.spotify.com'){var ps=ms?ms.playbackState:'none';\
+    var b=document.querySelector('[data-testid=control-button-playpause]');\
+    var t=function(id){var e=document.querySelector('[data-testid='+id+']');return e?e.textContent:'';};\
+    return JSON.stringify({playing:(ps&&ps!=='none')?ps==='playing':!!(b&&b.getAttribute('aria-label')==='Pause'),\
+    positionText:t('playback-position'),durationText:t('playback-duration'),\
+    title:m?m.title:'',artist:m?m.artist:'',artwork:art});}\
+    var v=document.querySelector('video');\
     return JSON.stringify({playing:!!(v&&!v.paused),position:v?v.currentTime:0,duration:v?v.duration:0,\
     title:m?m.title:'',artist:m?m.artist:'',artwork:art});})()
     """
 
-    /// Lists every YouTube tab: windowID, tabID, URL, title, probe JSON ("" when JS is blocked).
+    /// Lists every YouTube and Spotify Web tab: windowID, tabID, URL, title, probe JSON ("" when JS is blocked).
     public static let chromeRead = """
     if application id "com.google.Chrome" is not running then return ""
     set fs to ASCII character 31
@@ -56,7 +65,7 @@ public enum MediaScripts {
         repeat with w in windows
             repeat with t in tabs of w
                 set u to URL of t
-                if u contains "youtube.com/watch" or u contains "music.youtube.com" then
+                if u contains "youtube.com/watch" or u contains "music.youtube.com" or u starts with "https://open.spotify.com" then
                     set probe to ""
                     try
                         set probe to execute t javascript "\(youtubeProbeJS.replacingOccurrences(of: "\"", with: "\\\""))"
@@ -83,7 +92,29 @@ public enum MediaScripts {
     end clean
     """
 
-    public static func chromeCommand(_ command: MediaCommand, tab: ChromeTab) -> String {
+    public static func chromeCommand(_ command: MediaCommand, tab: ChromeTab,
+                                     source: PlaybackSource = .youtube) -> String {
+        let js = source == .spotifyWeb ? spotifyWebJS(command) : youtubeJS(command)
+        return """
+        tell application id "com.google.Chrome"
+            execute (tab id \(tab.tabID) of window id \(tab.windowID)) javascript "\(js)"
+        end tell
+        """
+    }
+
+    /// Clicks the web player's own buttons; other commands are not offered for it.
+    static func spotifyWebJS(_ command: MediaCommand) -> String {
+        let button: String
+        switch command {
+        case .playPause: button = "control-button-playpause"
+        case .next: button = "control-button-skip-forward"
+        case .previous: button = "control-button-skip-back"
+        case .seek, .like, .toggleShuffle: return ""
+        }
+        return "var b=document.querySelector('[data-testid=\(button)]');if(b)b.click();"
+    }
+
+    static func youtubeJS(_ command: MediaCommand) -> String {
         let js: String
         switch command {
         case .playPause:
@@ -99,10 +130,6 @@ public enum MediaScripts {
         case .toggleShuffle:
             js = ""
         }
-        return """
-        tell application id "com.google.Chrome"
-            execute (tab id \(tab.tabID) of window id \(tab.windowID)) javascript "\(js)"
-        end tell
-        """
+        return js
     }
 }

@@ -52,3 +52,50 @@ struct ChromeMediaParserTests {
         #expect(!np.hasScriptAccess)
     }
 }
+
+@Suite("Spotify in Chrome")
+struct SpotifyWebParserTests {
+    let f = MediaScripts.fieldSeparator
+
+    @Test func spotifyWebTabIsItsOwnSource() throws {
+        let json = #"{"playing":true,"positionText":"1:05","durationText":"3:30","title":"Song","artist":"Band","artwork":"https://i.scdn.co/image/x"}"#
+        let raw = ["1", "5", "https://open.spotify.com/album/x", "Song • Band", json].joined(separator: f)
+        let tab = try #require(ChromeMediaParser.parse(raw).first)
+        #expect(tab.nowPlaying.source == .spotifyWeb)
+        #expect(tab.nowPlaying.title == "Song")
+        #expect(tab.nowPlaying.artist == "Band")
+        #expect(tab.nowPlaying.isPlaying)
+        #expect(tab.nowPlaying.position == 65)
+        #expect(tab.nowPlaying.duration == 210)
+    }
+
+    @Test func blockedSpotifyWebUsesTheTabTitle() throws {
+        let raw = ["1", "6", "https://open.spotify.com/", "Song • Band", ""].joined(separator: f)
+        let tab = try #require(ChromeMediaParser.parse(raw).first)
+        #expect(tab.nowPlaying.source == .spotifyWeb)
+        #expect(tab.nowPlaying.title == "Song")
+        #expect(tab.nowPlaying.artist == "Band")
+    }
+
+    @Test func clockTextToSeconds() {
+        #expect(ChromeMediaParser.clockSeconds("0:42") == 42)
+        #expect(ChromeMediaParser.clockSeconds("1:02:03") == 3723)
+        #expect(ChromeMediaParser.clockSeconds("-0:10") == nil)
+        #expect(ChromeMediaParser.clockSeconds("abc") == nil)
+        #expect(ChromeMediaParser.clockSeconds("") == nil)
+    }
+
+    @Test func spotifyWebControls() {
+        let tab = ChromeTab(windowID: 1, tabID: 2)
+        #expect(MediaScripts.chromeCommand(.playPause, tab: tab, source: .spotifyWeb).contains("control-button-playpause"))
+        #expect(MediaScripts.chromeCommand(.next, tab: tab, source: .spotifyWeb).contains("control-button-skip-forward"))
+        #expect(MediaScripts.chromeCommand(.previous, tab: tab, source: .spotifyWeb).contains("control-button-skip-back"))
+        #expect(PlaybackSource.spotifyWeb.supports(.playPause))
+        #expect(!PlaybackSource.spotifyWeb.supports(.seek(1)))
+        #expect(!PlaybackSource.spotifyWeb.supports(.like))
+    }
+
+    @Test func readScriptLooksAtSpotifyTabsToo() {
+        #expect(MediaScripts.chromeRead.contains("open.spotify.com"))
+    }
+}

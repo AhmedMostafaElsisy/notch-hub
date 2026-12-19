@@ -63,6 +63,14 @@ final class MeetingController: ObservableObject {
         NSWorkspace.shared.open(url)
     }
 
+    /// A click on a meeting: join its call if it has one and hasn't ended, else open the Calendar app.
+    func open(_ event: MeetingEvent, now: Date) {
+        if OpenEvent.canJoin(event, now: now) { join(event); return }
+        if let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.iCal") {
+            NSWorkspace.shared.openApplication(at: app, configuration: .init())
+        }
+    }
+
     private func tick() {
         let now = Date()
         let newPhase = Countdown.phase(events: calendar.events, now: now)

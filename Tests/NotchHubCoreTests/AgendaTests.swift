@@ -50,3 +50,16 @@ struct AgendaTests {
         #expect(CallProvider.meet.name == "Google Meet")
     }
 }
+
+@Suite("Readable text on calendar colours")
+struct EventColorContrastTests {
+    @Test func lightColoursGetDarkText() {
+        #expect(RGB(red: 0.45, green: 0.85, blue: 0.95).isLight)   // light cyan
+        #expect(RGB(red: 0.95, green: 0.8, blue: 0.3).isLight)     // yellow
+    }
+
+    @Test func darkColoursKeepWhiteText() {
+        #expect(!RGB(red: 0.2, green: 0.35, blue: 0.85).isLight)   // blue
+        #expect(!RGB(red: 0.8, green: 0.2, blue: 0.25).isLight)    // red
+    }
+}

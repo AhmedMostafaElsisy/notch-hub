@@ -10,9 +10,7 @@ struct MediaSection: View {
             CoverCard(nowPlaying: np, artwork: art, accent: accent, hint: AnyView(hint))
         } else {
             SectionCard(title: "Now Playing", symbol: "music.note", accent: accent) {
-                if let np = media.nowPlaying {
-                    Text(np.source.displayName).font(.system(size: 10))
-                }
+                if media.nowPlaying != nil { SourceMenu(style: .plain) }
             } content: {
                 VStack(alignment: .leading, spacing: 8) {
                     if let np = media.nowPlaying { info(np) } else { idle }
@@ -43,16 +41,16 @@ struct MediaSection: View {
             ArtworkView(image: nil, size: 40, cornerRadius: 8)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Nothing playing").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.text)
-                Text("Spotify or YouTube in Chrome").font(.system(size: 10)).foregroundStyle(Theme.tertiary)
+                Text("Spotify, or YouTube / Spotify in Chrome").font(.system(size: 10)).foregroundStyle(Theme.tertiary)
             }
         }
     }
 
     @ViewBuilder private var hint: some View {
-        if !media.blockedSources.isEmpty {
-            WarningNote(text: "Allow NotchHub to control \(media.blockedSources.map(\.displayName).sorted().joined(separator: " and ")) in Privacy & Security → Automation.")
-        } else if media.youtubeNeedsScriptAccess {
-            Text("For YouTube controls: Chrome → View → Developer → Allow JavaScript from Apple Events.")
+        if !media.blockedApps.isEmpty {
+            WarningNote(text: "Allow NotchHub to control \(media.blockedApps.joined(separator: " and ")) in Privacy & Security → Automation.")
+        } else if media.browserNeedsScriptAccess {
+            Text("For browser controls: Chrome → View → Developer → Allow JavaScript from Apple Events.")
                 .font(.system(size: 9)).foregroundStyle(Theme.tertiary).lineLimit(2)
         }
     }
@@ -91,11 +89,7 @@ private struct CoverCard: View {
             .padding(.horizontal, 14).padding(.bottom, 10)
         }
         .overlay(alignment: .topTrailing) {
-            Label(nowPlaying.source.displayName, systemImage: "music.note")
-                .font(.system(size: 9, weight: .semibold)).foregroundStyle(.white)
-                .padding(.horizontal, 7).padding(.vertical, 3)
-                .background(.black.opacity(0.45), in: Capsule())
-                .padding(10)
+            SourceMenu(style: .onCover).padding(10)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipShape(shape)
@@ -121,6 +115,61 @@ private struct CoverCard: View {
             }
         }
         .clipped()
+    }
+}
+
+/// Which player the card shows: "Auto" (whatever is playing) or one the user picks, such as
+/// the Spotify app or a single YouTube tab. The label names the current player.
+private struct SourceMenu: View {
+    enum Style { case plain, onCover }
+    @EnvironmentObject var media: MediaController
+    let style: Style
+
+    var body: some View {
+        Menu {
+            Button { media.choose(nil) } label: {
+                item("Auto · whatever is playing", selected: media.pinned == nil)
+            }
+            Divider()
+            ForEach(media.sources) { source in
+                Button { media.choose(source.id) } label: {
+                    item(title(source), selected: media.pinned == source.id)
+                }
+            }
+        } label: {
+            label
+        }
+        // A plain button style keeps the capsule label as drawn (borderless menus strip it to text).
+        .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+        .help("Choose which player to show")
+        .accessibilityLabel("Choose player")
+    }
+
+    private var label: some View {
+        HStack(spacing: 4) {
+            Image(systemName: media.pinned == nil ? "music.note" : "pin.fill").font(.system(size: 8))
+            Text(media.nowPlaying?.source.displayName ?? "Player")
+            if media.sources.count > 1 {
+                Text("\(media.sources.count)").foregroundStyle(style == .onCover ? .white.opacity(0.6) : Theme.tertiary)
+            }
+            Image(systemName: "chevron.down").font(.system(size: 7, weight: .bold))
+        }
+        .font(.system(size: style == .onCover ? 9 : 10, weight: .semibold))
+        .foregroundStyle(style == .onCover ? .white : Theme.secondary)
+        .padding(.horizontal, 7).padding(.vertical, 3)
+        .background(style == .onCover ? Color.black.opacity(0.45) : Color.white.opacity(0.06), in: Capsule())
+        .contentShape(Capsule())
+    }
+
+    @ViewBuilder private func item(_ text: String, selected: Bool) -> some View {
+        if selected { Label(text, systemImage: "checkmark") } else { Text(text) }
+    }
+
+    /// "▶︎ Song — YouTube" for a playing source, "Song — Spotify" for a paused one.
+    private func title(_ source: MediaCandidate) -> String {
+        let np = source.nowPlaying
+        let name = np.title.count > 42 ? String(np.title.prefix(41)) + "…" : np.title
+        return (np.isPlaying ? "▶︎ " : "") + "\(name) — \(np.source.displayName)"
     }
 }
 

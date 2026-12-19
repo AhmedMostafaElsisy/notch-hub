@@ -2,13 +2,16 @@ import AppKit
 import NotchHubCore
 import os
 
-/// Polls Spotify and YouTube-in-Chrome, picks the one to show, and sends play/pause/next/previous.
+/// Polls Spotify and the YouTube / Spotify Web tabs in Chrome, picks the one to show (or the one
+/// the user pinned), and sends play/pause/next/previous to it.
 @MainActor
 final class MediaController: ObservableObject {
 
     /// A made-up track instead of Spotify or Chrome (demo mode).
     func loadDemo(_ track: NowPlaying, artwork image: NSImage) {
         nowPlaying = track
+        currentID = .spotifyApp
+        sources = [MediaCandidate(id: .spotifyApp, nowPlaying: track)]
         sampledAt = Date()
         artwork = image
     }
@@ -18,15 +21,20 @@ final class MediaController: ObservableObject {
     @Published private(set) var artwork: NSImage? { didSet { artworkTint = artwork.flatMap(Self.tint(of:)) } }
     /// A colour from the album art for the card's wash, or nil for grey covers.
     @Published private(set) var artworkTint: ArtworkTint?
-    /// YouTube tabs exist but Chrome blocks JavaScript from Apple Events.
-    @Published private(set) var youtubeNeedsScriptAccess = false
-    /// Sources the user has not allowed NotchHub to control (System Settings → Privacy → Automation).
-    @Published private(set) var blockedSources: Set<PlaybackSource> = []
+    /// Browser tabs exist but Chrome blocks JavaScript from Apple Events.
+    @Published private(set) var browserNeedsScriptAccess = false
+    /// Apps the user has not allowed NotchHub to control (System Settings → Privacy → Automation).
+    @Published private(set) var blockedApps: [String] = []
+    /// Every player found on the last poll, playing ones first, for the source menu.
+    @Published private(set) var sources: [MediaCandidate] = []
+    /// The player the user picked from the menu; nil means "whatever is playing".
+    @Published private(set) var pinned: MediaSourceID?
+    /// The player shown now.
+    @Published private(set) var currentID: MediaSourceID?
 
     private let runner = AppleScriptRunner()
     private let log = Logger(subsystem: "notchhub", category: "media")
-    private var youtubeTab: ChromeTab?
-    private var lastActive: PlaybackSource?
+    private var lastActive: MediaSourceID?
     private var pollTask: Task<Void, Never>?
     private var artworkURL: URL?
     private var spotifyObserver: NSObjectProtocol?
@@ -52,15 +60,20 @@ final class MediaController: ObservableObject {
         if let spotifyObserver { DistributedNotificationCenter.default().removeObserver(spotifyObserver) }
     }
 
+    /// Shows one player from now on, or nil to go back to "whatever is playing".
+    func choose(_ id: MediaSourceID?) {
+        pinned = id
+        Task { await refresh() }
+    }
+
     func send(_ command: MediaCommand) {
-        guard let current = nowPlaying, current.source.supports(command) else { return }
+        guard let current = nowPlaying, let id = currentID, current.source.supports(command) else { return }
         let script: String
-        switch current.source {
-        case .spotify:
+        switch id {
+        case .spotifyApp:
             script = MediaScripts.spotifyCommand(command)
-        case .youtube:
-            guard let tab = youtubeTab else { return }
-            script = MediaScripts.chromeCommand(command, tab: tab)
+        case .chromeTab(let tab):
+            script = MediaScripts.chromeCommand(command, tab: tab, source: current.source)
         }
         Task {
             if case .failure(let error) = await runner.run(script) {
@@ -71,16 +84,15 @@ final class MediaController: ObservableObject {
         }
     }
 
-    /// Brings the player to the front: Spotify itself, or the YouTube tab in Chrome.
+    /// Brings the player to the front: Spotify itself, or its tab in Chrome.
     func openPlayer() {
-        guard let current = nowPlaying else { return }
-        switch current.source {
-        case .spotify:
+        guard let id = currentID else { return }
+        switch id {
+        case .spotifyApp:
             if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: MediaScripts.spotifyBundleID) {
                 NSWorkspace.shared.openApplication(at: url, configuration: .init())
             }
-        case .youtube:
-            guard let tab = youtubeTab else { return }
+        case .chromeTab(let tab):
             let script = """
             tell application id "com.google.Chrome"
                 set w to window id \(tab.windowID)
@@ -94,14 +106,16 @@ final class MediaController: ObservableObject {
     }
 
     private func refresh() async {
-        var candidates: [NowPlaying] = []
-        var blocked: Set<PlaybackSource> = []
+        var candidates: [MediaCandidate] = []
+        var blocked: [String] = []
 
         if isRunning(MediaScripts.spotifyBundleID) {
             switch await runner.run(MediaScripts.spotifyRead) {
-            case .success(let raw): if let np = SpotifyParser.parse(raw) { candidates.append(np) }
-            case .failure(.notAuthorized): blocked.insert(.spotify)
-            case .failure: break
+            case .success(let raw):
+                if let np = SpotifyParser.parse(raw) { candidates.append(MediaCandidate(id: .spotifyApp, nowPlaying: np)) }
+            case .failure(.notAuthorized): blocked.append("Spotify")
+            case .failure(let error):
+                log.error("Reading Spotify failed: \(String(describing: error), privacy: .public)")
             }
         }
 
@@ -109,23 +123,26 @@ final class MediaController: ObservableObject {
         if isRunning(MediaScripts.chromeBundleID) {
             switch await runner.run(MediaScripts.chromeRead) {
             case .success(let raw): tabs = ChromeMediaParser.parse(raw)
-            case .failure(.notAuthorized): blocked.insert(.youtube)
-            case .failure: break
+            case .failure(.notAuthorized): blocked.append("Google Chrome")
+            case .failure(let error):
+                log.error("Reading Chrome tabs failed: \(String(describing: error), privacy: .public)")
             }
         }
-        // Several YouTube tabs: show the playing one, else the first.
-        let tab = tabs.first(where: \.nowPlaying.isPlaying) ?? tabs.first
-        if let tab { candidates.append(tab.nowPlaying) }
+        candidates += tabs.map { MediaCandidate(id: .chromeTab($0.tab), nowPlaying: $0.nowPlaying) }
 
-        let picked = NowPlayingSelector.pick(candidates, lastActive: lastActive)
-        if let picked, picked.isPlaying { lastActive = picked.source }
+        // A pinned tab that was closed (or an app that quit) goes back to automatic.
+        if let pin = pinned, !candidates.contains(where: { $0.id == pin }) { pinned = nil }
+        let picked = NowPlayingSelector.pick(candidates, pinned: pinned, lastActive: lastActive)
+        if let picked, picked.nowPlaying.isPlaying { lastActive = picked.id }
 
-        youtubeTab = tab?.tab
-        youtubeNeedsScriptAccess = tabs.contains { !$0.hasScriptAccess }
-        if blockedSources != blocked { blockedSources = blocked }
-        if picked != nowPlaying { nowPlaying = picked }
+        let ordered = NowPlayingSelector.menuOrder(candidates)
+        if sources != ordered { sources = ordered }
+        if currentID != picked?.id { currentID = picked?.id }
+        browserNeedsScriptAccess = tabs.contains { !$0.hasScriptAccess }
+        if blockedApps != blocked { blockedApps = blocked }
+        if picked?.nowPlaying != nowPlaying { nowPlaying = picked?.nowPlaying }
         sampledAt = Date()
-        await loadArtwork(picked?.artworkURL)
+        await loadArtwork(picked?.nowPlaying.artworkURL)
     }
 
     /// The average colour of the cover, from a 1×1 redraw.
