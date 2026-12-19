@@ -29,7 +29,7 @@
 The notch sits in the middle of your screen doing nothing. NotchHub puts the things you check fifty times a day there:
 *when's my next call?*, *what's playing?*, *what's left today?*, *is CI green?*, *is Claude waiting for me?*
 
-- 🪶 **Native and light.** Swift and SwiftUI, no Electron, no web views. It barely touches your CPU.
+- 🪶 **Native and light.** Swift and SwiftUI, no Electron, no web views. It barely touches your CPU: about 0.3% with the panel closed.
 - 🔒 **Private.** No account, no analytics, no server. Everything stays on your Mac.
 - 🆓 **Free and open source.** Including a storage cleaner that most apps charge for.
 
@@ -49,6 +49,8 @@ The notch sits in the middle of your screen doing nothing. NotchHub puts the thi
 - **Week** view with every day at a glance
 - Works with every calendar in the Mac Calendar app: Google, iCloud, Exchange, Outlook
 - One-click Join for **Google Meet, Zoom and Teams**: click any meeting to join it
+- A **refresh** button to sync your calendar accounts now
+- The closed notch shows your next meeting's time
 
 </td>
 <td width="50%" valign="top">
@@ -58,7 +60,7 @@ The notch sits in the middle of your screen doing nothing. NotchHub puts the thi
 - Turns red in the final seconds, then shows **Live**
 - An optional **jingle** that ends exactly as the call starts, so you're never late
 - Ships with an original chime; add your own `.mp3` or `.m4a`
-- Snooze, quiet hours and work-hours-only
+- Snooze, quiet hours and work-hours-only; the bell tells you when (and why) it's silent
 
 </td>
 </tr>
