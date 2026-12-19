@@ -3,7 +3,8 @@ import Combine
 import NotchHubCore
 import os
 
-/// Ticks every second: works out the countdown phase and fires the jingle on time.
+/// Works out the countdown phase and fires the jingle on time. Checks twice a second only near
+/// or during a call with a link; otherwise it sleeps until shortly before the next countdown.
 @MainActor
 final class MeetingController: ObservableObject {
     @Published private(set) var phase: CountdownPhase = .idle
@@ -22,7 +23,8 @@ final class MeetingController: ObservableObject {
     private let jingle: JinglePlayer
     private let log = Logger(subsystem: "notchhub", category: "meetings")
     private var played: [String: Date] = [:]
-    private var ticker: Timer?
+    private var tickTask: Task<Void, Never>?
+    private var eventsWatch: AnyCancellable?
 
     init(calendar: CalendarStore, settings: AppSettings) {
         self.calendar = calendar
@@ -39,16 +41,29 @@ final class MeetingController: ObservableObject {
     func reloadJingles() { availableJingles = JinglePlayer.available }
 
     func start() {
-        // Fire a little more often than once a second so a late tick never skips the jingle window.
-        let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.tick() }
+        // A new or moved meeting may need the countdown sooner than the current sleep allows.
+        eventsWatch = calendar.$events.dropFirst().sink { [weak self] _ in
+            Task { @MainActor in self?.restartTicking() }
         }
-        RunLoop.main.add(timer, forMode: .common)
-        ticker = timer
-        tick()
+        restartTicking()
     }
 
-    func stop() { ticker?.invalidate() }
+    func stop() {
+        tickTask?.cancel()
+        eventsWatch = nil
+    }
+
+    private func restartTicking() {
+        tickTask?.cancel()
+        tickTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self else { return }
+                self.tick()
+                let wait = Countdown.nextCheck(events: self.calendar.events, now: Date(), lead: self.jingle.duration)
+                try? await Task.sleep(for: .seconds(wait))
+            }
+        }
+    }
 
     func selectJingle(_ name: String) {
         jingle.select(name)

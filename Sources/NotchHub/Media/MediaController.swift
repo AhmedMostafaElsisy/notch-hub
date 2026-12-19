@@ -1,4 +1,5 @@
 import AppKit
+import ImageIO
 import NotchHubCore
 import os
 
@@ -39,19 +40,35 @@ final class MediaController: ObservableObject {
     private var artworkURL: URL?
     private var spotifyObserver: NSObjectProtocol?
 
+    /// Whether the notch panel is open; reads are slower while it is closed.
+    private var panelOpen = false
+
     func start() {
-        pollTask?.cancel()
-        pollTask = Task { [weak self] in
-            while !Task.isCancelled {
-                await self?.refresh()
-                try? await Task.sleep(for: .seconds(2))
-            }
-        }
+        startPolling()
         // Spotify announces track and play-state changes; refresh at once instead of waiting.
         spotifyObserver = DistributedNotificationCenter.default().addObserver(
             forName: Notification.Name("com.spotify.client.PlaybackStateChanged"), object: nil, queue: .main
         ) { [weak self] _ in
             Task { @MainActor in await self?.refresh() }
+        }
+    }
+
+    /// Called when the panel opens or closes. Opening reads at once, so the card is current.
+    func setPanelOpen(_ open: Bool) {
+        guard open != panelOpen else { return }
+        panelOpen = open
+        if open { startPolling() }
+    }
+
+    private func startPolling() {
+        pollTask?.cancel()
+        pollTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self else { return }
+                await self.refresh()
+                let wait = MediaPoll.interval(panelOpen: self.panelOpen, playing: self.nowPlaying?.isPlaying ?? false)
+                try? await Task.sleep(for: .seconds(wait))
+            }
         }
     }
 
@@ -110,7 +127,7 @@ final class MediaController: ObservableObject {
         var blocked: [String] = []
 
         if isRunning(MediaScripts.spotifyBundleID) {
-            switch await runner.run(MediaScripts.spotifyRead) {
+            switch await runner.run(MediaScripts.spotifyRead, reuse: true) {
             case .success(let raw):
                 if let np = SpotifyParser.parse(raw) { candidates.append(MediaCandidate(id: .spotifyApp, nowPlaying: np)) }
             case .failure(.notAuthorized): blocked.append("Spotify")
@@ -121,7 +138,7 @@ final class MediaController: ObservableObject {
 
         var tabs: [ChromeMediaTab] = []
         if isRunning(MediaScripts.chromeBundleID) {
-            switch await runner.run(MediaScripts.chromeRead) {
+            switch await runner.run(MediaScripts.chromeRead, reuse: true) {
             case .success(let raw): tabs = ChromeMediaParser.parse(raw)
             case .failure(.notAuthorized): blocked.append("Google Chrome")
             case .failure(let error):
@@ -138,11 +155,26 @@ final class MediaController: ObservableObject {
         let ordered = NowPlayingSelector.menuOrder(candidates)
         if sources != ordered { sources = ordered }
         if currentID != picked?.id { currentID = picked?.id }
-        browserNeedsScriptAccess = tabs.contains { !$0.hasScriptAccess }
+        let needsAccess = tabs.contains { !$0.hasScriptAccess }
+        if browserNeedsScriptAccess != needsAccess { browserNeedsScriptAccess = needsAccess }
         if blockedApps != blocked { blockedApps = blocked }
-        if picked?.nowPlaying != nowPlaying { nowPlaying = picked?.nowPlaying }
-        sampledAt = Date()
+        // Publish only real changes: the closed notch re-renders on every one.
+        if picked?.nowPlaying != nowPlaying {
+            nowPlaying = picked?.nowPlaying
+            sampledAt = Date()
+        }
         await loadArtwork(picked?.nowPlaying.artworkURL)
+    }
+
+    nonisolated private static func thumbnail(_ data: Data, maxPixels: Int) -> CGImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixels,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }
 
     /// The average colour of the cover, from a 1×1 redraw.
@@ -168,7 +200,10 @@ final class MediaController: ObservableObject {
         guard let url, url.scheme == "https" else { artwork = nil; return }
         do {
             let (data, _) = try await URLSession.shared.data(from: url)
-            if artworkURL == url { artwork = NSImage(data: data) }
+            // Decode straight to the size the card shows, off the main thread: a full YouTube
+            // thumbnail decodes to several MB that the card would only scale down.
+            let small = await Task.detached(priority: .utility) { Self.thumbnail(data, maxPixels: 600) }.value
+            if artworkURL == url { artwork = small.map { NSImage(cgImage: $0, size: .zero) } }
         } catch {
             log.error("Artwork download failed: \(error.localizedDescription, privacy: .public)")
             if artworkURL == url { artwork = nil }

@@ -59,7 +59,16 @@ final class HubState: ObservableObject {
     }
 
     /// A text field is open: keep the panel open and let it take the keyboard.
-    @Published var wantsKeyboard = false
+    @Published var wantsKeyboard = false {
+        // Typing ended with the pointer already outside: close as if it had just left.
+        didSet { if oldValue && !wantsKeyboard && !pointerInside { setHovering(false) } }
+    }
+    /// Whether the pointer is over the island, as the notch window last reported.
+    private(set) var pointerInside = false
+
+    /// One shared 30 s tick for the closed notch. Built once: a timer made inside a view's
+    /// `body` is rebuilt (and restarted) on every render.
+    static let halfMinute = Timer.publish(every: 30, tolerance: 5, on: .main, in: .common).autoconnect()
 
     private var collapseTask: Task<Void, Never>?
 
@@ -86,6 +95,7 @@ final class HubState: ObservableObject {
     }
 
     func setHovering(_ hovering: Bool) {
+        pointerInside = hovering
         guard !pinnedOpen else { return }
         collapseTask?.cancel()
         if !hovering && wantsKeyboard { return }

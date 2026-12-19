@@ -8,6 +8,13 @@ struct SystemSection: View {
     @EnvironmentObject var hub: HubState
 
     var body: some View {
+        card
+            // Full sampling only while this card is on screen.
+            .onAppear { system.setVisible(true) }
+            .onDisappear { system.setVisible(false) }
+    }
+
+    @ViewBuilder private var card: some View {
         let cpuLevel = system.cpu.map { Pressure(cpu: $0) } ?? .normal
         let cpuTint = Theme.tint(cpuLevel, normal: Theme.Accent.cpu)
         let memTint = Theme.tint(system.memoryPressure, normal: Theme.Accent.memory)

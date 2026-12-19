@@ -53,15 +53,29 @@ final class GitHubStore: ObservableObject {
         watchedRepos = saved.filter(RepoName.isValid)
     }
 
+    /// Whether the notch panel is open: polls every minute then, every few minutes otherwise.
+    private var panelOpen = false
+
     func start() {
         pollTask?.cancel()
         pollTask = Task { [weak self] in
             await self?.connect()
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(Self.pollInterval))
-                await self?.refresh()
+                let wait = Schedules.githubPoll(panelOpen: self?.panelOpen ?? false)
+                try? await Task.sleep(for: .seconds(wait))
+                guard let self else { return }
+                // Signed out (no token yet, or a bad one): try again, so a later `gh auth login` is noticed.
+                if self.client == nil { await self.connect() } else { await self.refresh() }
             }
         }
+    }
+
+    /// Opening the panel refreshes at once when the lists are more than a minute old.
+    func setPanelOpen(_ open: Bool) {
+        panelOpen = open
+        guard open, client != nil else { return }
+        if let last = lastUpdated, Date().timeIntervalSince(last) < Self.pollInterval { return }
+        Task { await refresh() }
     }
 
     func stop() { pollTask?.cancel() }

@@ -31,7 +31,7 @@ final class CalendarStore: ObservableObject {
         access = Self.currentAccess()
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: .EKEventStoreChanged, object: store, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.reload() }
+            MainActor.assumeIsolated { self?.reloadSoon() }
         })
         observers.append(center.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.reload() }
@@ -94,6 +94,17 @@ final class CalendarStore: ObservableObject {
     func openPrivacySettings() {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars") {
             NSWorkspace.shared.open(url)
+        }
+    }
+
+    /// Account syncs send change notices in bursts; one reload after they settle is enough.
+    private var pendingReload: Task<Void, Never>?
+    private func reloadSoon() {
+        pendingReload?.cancel()
+        pendingReload = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(800))
+            guard !Task.isCancelled else { return }
+            self?.reload()
         }
     }
 

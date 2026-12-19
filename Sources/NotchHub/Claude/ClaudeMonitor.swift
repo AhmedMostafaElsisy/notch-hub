@@ -13,7 +13,18 @@ final class ClaudeMonitor: ObservableObject {
         hooksOutdated = false
         serverState = .listening
     }
-    @Published private(set) var sessions: [String: ClaudeSession] = [:] { didSet { scheduleSave() } }
+    @Published private(set) var sessions: [String: ClaudeSession] = [:] {
+        didSet {
+            let count = sessions.values.filter(\.status.needsYou).count
+            if waiting.count != count { waiting.count = count }
+            // Every tool call touches a session; save on status changes soon, otherwise in a while.
+            let statusChanged = oldValue.mapValues(\.status) != sessions.mapValues(\.status)
+            scheduleSave(after: statusChanged ? 1 : 15)
+        }
+    }
+    /// Just the "waiting for you" count, for the closed notch: it observes this small object, so
+    /// tool-call updates to sessions don't re-render it.
+    let waiting = ClaudeWaiting()
     @Published private(set) var serverState: ClaudeEventServer.State = .stopped
     @Published private(set) var hooksInstalled = false
     /// Hooks from an older NotchHub: missing the approval hook until you update them.
@@ -24,7 +35,7 @@ final class ClaudeMonitor: ObservableObject {
     var onAlert: ((ClaudeSession, ClaudeAlert) -> Void)?
 
     var sorted: [ClaudeSession] { ClaudeSessions.sorted(sessions) }
-    var waitingCount: Int { sessions.values.filter(\.status.needsYou).count }
+    var waitingCount: Int { waiting.count }
     var workingCount: Int { sessions.values.filter { $0.status == .working }.count }
 
     private let log = Logger(subsystem: "notchhub", category: "claude")
@@ -138,10 +149,10 @@ final class ClaudeMonitor: ObservableObject {
 
     // MARK: Saved sessions
 
-    private func scheduleSave() {
+    private func scheduleSave(after seconds: Double) {
         saveTask?.cancel()
         saveTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(1))
+            try? await Task.sleep(for: .seconds(seconds))
             guard !Task.isCancelled else { return }
             self?.saveNow()
         }
@@ -241,4 +252,10 @@ final class ClaudeMonitor: ObservableObject {
             NSWorkspace.shared.openApplication(at: appURL, configuration: config)
         }
     }
+}
+
+/// How many Claude sessions wait for you.
+@MainActor
+final class ClaudeWaiting: ObservableObject {
+    @Published var count = 0
 }

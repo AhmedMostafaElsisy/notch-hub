@@ -111,8 +111,13 @@ final class NotchWindow: NSPanel {
     private func syncHover() {
         guard let view = contentView as? PassthroughView else { return }
         let inside = convertToScreen(view.interactiveRect).contains(NSEvent.mouseLocation)
+        // Mouse moves arrive 60–120 times a second; only crossing the edge matters. Reporting every
+        // move also kept restarting the close delay, so a moving pointer held the panel open.
+        guard inside != lastInside else { return }
+        lastInside = inside
         MainActor.assumeIsolated { hub.setHovering(inside) }
     }
+    private var lastInside: Bool?
 
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }

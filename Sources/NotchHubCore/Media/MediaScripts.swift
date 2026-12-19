@@ -63,9 +63,12 @@ public enum MediaScripts {
     set out to {}
     tell application id "com.google.Chrome"
         repeat with w in windows
-            repeat with t in tabs of w
-                set u to URL of t
+            -- One request for all of a window's addresses; only matching tabs get more requests.
+            set urls to URL of every tab of w
+            repeat with j from 1 to count of urls
+                set u to item j of urls
                 if u contains "youtube.com/watch" or u contains "music.youtube.com" or u starts with "https://open.spotify.com" then
+                    set t to tab j of w
                     set probe to ""
                     try
                         set probe to execute t javascript "\(youtubeProbeJS.replacingOccurrences(of: "\"", with: "\\\""))"

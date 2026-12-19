@@ -27,14 +27,39 @@ final class SystemMonitor: ObservableObject {
     private var lastNetwork: (sample: NetworkSample, at: Date)?
     private var appCheckedAt = Date.distantPast
 
+    /// True while the System card is on screen. Hidden, only CPU and memory are read, every 15 s,
+    /// so the card has a value the moment it opens; battery, network, disk and the busiest-app
+    /// check (which starts `ps`) wait until it is visible.
+    private var visible = false
+
     func start() {
         pollTask?.cancel()
         pollTask = Task { [weak self] in
             while !Task.isCancelled {
-                self?.sample()
-                try? await Task.sleep(for: .seconds(2))
+                guard let self else { return }
+                self.visible ? self.sample() : self.sampleLight()
+                try? await Task.sleep(for: .seconds(Schedules.systemSample(visible: self.visible)))
             }
         }
+    }
+
+    func setVisible(_ visible: Bool) {
+        guard visible != self.visible else { return }
+        self.visible = visible
+        if visible { start() }  // samples at once
+    }
+
+    private func sampleLight() {
+        if let ticks = Self.readCPUTicks() {
+            if let last = lastTicks, let usage = CPUUsage.between(last, ticks) { cpu = usage }
+            lastTicks = ticks
+        }
+        if let pages = Self.readMemoryPages() {
+            let used = Int64(MemoryUsage.usedBytes(pages, pageSize: UInt64(vm_kernel_page_size)))
+            if used != memoryUsed { memoryUsed = used }
+        }
+        // Network rates would be averaged over 15 s; start fresh when the card shows.
+        lastNetwork = nil
     }
 
     func stop() { pollTask?.cancel() }

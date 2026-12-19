@@ -12,11 +12,18 @@ final class AppleScriptRunner: @unchecked Sendable {
     private let queue = DispatchQueue(label: "notchhub.applescript", qos: .userInitiated)
     private let log = Logger(subsystem: "notchhub", category: "applescript")
 
-    func run(_ source: String) async -> Result<String, ScriptError> {
+    /// Compiled scripts that run again and again (the player reads), so they compile once.
+    /// Only touched on `queue`.
+    private var compiled: [String: NSAppleScript] = [:]
+
+    /// Runs `source`. Pass `reuse: true` for a fixed script run on a timer; one-off commands
+    /// (which carry tab ids or positions) are not kept.
+    func run(_ source: String, reuse: Bool = false) async -> Result<String, ScriptError> {
         await withCheckedContinuation { continuation in
             queue.async { [log] in
                 var errorInfo: NSDictionary?
-                let result = NSAppleScript(source: source)?.executeAndReturnError(&errorInfo)
+                let script = reuse ? self.cachedScript(source) : NSAppleScript(source: source)
+                let result = script?.executeAndReturnError(&errorInfo)
                 if let errorInfo {
                     let code = errorInfo[NSAppleScript.errorNumber] as? Int ?? 0
                     let message = errorInfo[NSAppleScript.errorMessage] as? String ?? "unknown"
@@ -32,5 +39,14 @@ final class AppleScriptRunner: @unchecked Sendable {
                 continuation.resume(returning: .success(result?.stringValue ?? ""))
             }
         }
+    }
+
+    private func cachedScript(_ source: String) -> NSAppleScript? {
+        if let script = compiled[source] { return script }
+        guard let script = NSAppleScript(source: source) else { return nil }
+        var error: NSDictionary?
+        // Keep it only when it compiles; a failing one is rebuilt next time and reports its error.
+        if script.compileAndReturnError(&error) { compiled[source] = script }
+        return script
     }
 }

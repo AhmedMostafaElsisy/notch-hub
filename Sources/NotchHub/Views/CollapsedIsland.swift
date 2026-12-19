@@ -10,7 +10,7 @@ struct CollapsedIsland: View {
     @EnvironmentObject var calendar: CalendarStore
     /// Re-checks which meeting is next every 30 s, since one starting changes nothing else.
     @State private var clock = Date()
-    @EnvironmentObject var claude: ClaudeMonitor
+    @EnvironmentObject var claudeWaiting: ClaudeWaiting
     @EnvironmentObject var tasks: TaskStore
     @EnvironmentObject var focus: FocusController
 
@@ -22,7 +22,7 @@ struct CollapsedIsland: View {
                 strip
             }
         }
-        .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { clock = $0 }
+        .onReceive(HubState.halfMinute) { clock = $0 }
     }
 
     @ViewBuilder private var strip: some View {
@@ -63,8 +63,8 @@ struct CollapsedIsland: View {
             HStack {
                 Spacer(minLength: 0)
                 HStack(spacing: 6) {
-                    if claude.waitingCount > 0 {
-                        ClaudeBadge(count: claude.waitingCount)
+                    if claudeWaiting.count > 0 {
+                        ClaudeBadge(count: claudeWaiting.count)
                     } else if openTasks > 0 {
                         TaskBadge(count: openTasks)
                     }
@@ -94,21 +94,26 @@ struct TaskBadge: View {
 /// Four bars that bounce while music plays and rest flat when paused.
 struct SoundBars: View {
     let isPlaying: Bool
+    @State private var up = false
+
+    /// Each bar bounces at its own speed. The animation repeats on its own, so this view's body
+    /// only runs when playback starts or stops, not on every frame.
+    private static let speeds: [Double] = [0.42, 0.33, 0.51, 0.38]
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 0.12, paused: !isPlaying)) { context in
-            let t = context.date.timeIntervalSinceReferenceDate
-            HStack(alignment: .center, spacing: 2) {
-                ForEach(0..<4, id: \.self) { i in
-                    let wave = (sin(t * (5 + Double(i) * 1.7) + Double(i)) + 1) / 2
-                    Capsule()
-                        .fill(Color.white.opacity(0.85))
-                        .frame(width: 2.5, height: isPlaying ? 4 + 9 * wave : 3)
-                }
+        HStack(alignment: .center, spacing: 2) {
+            ForEach(0..<4, id: \.self) { i in
+                Capsule()
+                    .fill(Color.white.opacity(0.85))
+                    .frame(width: 2.5, height: 13)
+                    .scaleEffect(x: 1, y: isPlaying ? (up ? 1 : 0.3 + 0.12 * Double(i)) : 0.23, anchor: .center)
+                    .animation(isPlaying ? .easeInOut(duration: Self.speeds[i]).repeatForever(autoreverses: true)
+                                         : .easeOut(duration: 0.2), value: up)
             }
-            .frame(height: 14)
-            .animation(.easeInOut(duration: 0.12), value: isPlaying)
         }
+        .frame(height: 14)
+        .onAppear { up = isPlaying }
+        .onChange(of: isPlaying) { _, playing in up = playing }
     }
 }
 
@@ -142,7 +147,7 @@ struct ClaudeBadge: View {
             if count > 1 { Text("\(count)").font(.system(size: 10, weight: .bold)).monospacedDigit() }
         }
         .foregroundStyle(.orange)
-        .symbolEffect(.pulse, options: .repeating)
+        .symbolEffect(.pulse, options: .repeat(3), value: count)
     }
 }
 

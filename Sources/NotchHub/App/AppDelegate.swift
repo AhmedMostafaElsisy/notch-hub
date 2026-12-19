@@ -28,7 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let root = IslandRootView().environmentObject(hub).environmentObject(media).environmentObject(volume)
             .environmentObject(calendar).environmentObject(meetings)
-            .environmentObject(system).environmentObject(claude)
+            .environmentObject(system).environmentObject(claude).environmentObject(claude.waiting)
             .environmentObject(github).environmentObject(tasks).environmentObject(settings)
             .environmentObject(focus)
         hub.openSettings = { [weak self] in self?.showSettings() }
@@ -50,6 +50,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             github.loadDemo(reviews: DemoMode.reviewRequests, mine: DemoMode.myPullRequests, runs: DemoMode.runs)
         } else {
             media.start()
+            hub.$isExpanded.removeDuplicates()
+                .sink { [weak self] open in
+                    self?.media.setPanelOpen(open)
+                    self?.github.setPanelOpen(open)
+                }
+                .store(in: &subscriptions)
             calendar.start()
             meetings.start()
             claude.start()
