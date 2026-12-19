@@ -128,3 +128,38 @@ struct OvernightWorkHoursTests {
         #expect(!rules.allows(at: at(14, 2), calendar: cal))   // Monday 02:00 belongs to Sunday
     }
 }
+
+@Suite("Why the jingle is silent")
+struct JingleSilenceTests {
+    var cal: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "UTC")!
+        return c
+    }
+    /// Saturday 19 December 2026, 11:50 UTC.
+    var saturday: Date { cal.date(from: DateComponents(year: 2026, month: 12, day: 19, hour: 11, minute: 50))! }
+
+    @Test func noRulesMeansNoReason() {
+        #expect(JingleRules().silenceReason(at: saturday, calendar: cal) == nil)
+    }
+
+    @Test func weekendOutsideWorkDays() {
+        let rules = JingleRules(workHours: WorkHours(start: 660, end: 1215, weekdays: [2, 4, 5, 6]))
+        #expect(rules.silenceReason(at: saturday, calendar: cal) == .outsideWorkHours)
+        #expect(!rules.allows(at: saturday, calendar: cal))
+    }
+
+    @Test func snoozeWinsOverOtherReasons() {
+        let rules = JingleRules(snoozedUntil: saturday.addingTimeInterval(600), quietHours: TimeRange(start: 0, end: 1439))
+        #expect(rules.silenceReason(at: saturday, calendar: cal) == .snoozed)
+    }
+
+    @Test func quietHours() {
+        let rules = JingleRules(quietHours: TimeRange(start: 11 * 60, end: 12 * 60))
+        #expect(rules.silenceReason(at: saturday, calendar: cal) == .quietHours)
+    }
+
+    @Test func reasonsHaveShortText() {
+        #expect(JingleSilence.outsideWorkHours.text == "outside your work hours")
+    }
+}

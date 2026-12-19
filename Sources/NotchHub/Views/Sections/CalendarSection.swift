@@ -323,6 +323,12 @@ struct JingleMenu: View {
     var body: some View {
         Menu {
             Toggle("Play jingle before calls", isOn: $meetings.jingleEnabled)
+            if meetings.jingleEnabled, let reason = silence {
+                Text("Silent now: \(reason.text)")
+                if reason == .outsideWorkHours || reason == .quietHours {
+                    Button("Change work and quiet hours…") { hub.openSettings?() }
+                }
+            }
             Divider()
             Picker("Sound", selection: Binding(get: { meetings.jingleName }, set: { meetings.selectJingle($0) })) {
                 ForEach(meetings.availableJingles, id: \.self) { Text($0).tag($0) }
@@ -337,11 +343,15 @@ struct JingleMenu: View {
             }
             Button("Jingle settings…") { hub.openSettings?() }
         } label: {
-            Image(systemName: !meetings.jingleEnabled || settings.isSnoozed ? "bell.slash" : "bell")
+            Image(systemName: !meetings.jingleEnabled || silence != nil ? "bell.slash" : "bell")
                 .font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.secondary)
         }
         .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-        .help("Jingle")
+        .help(silence.map { "Jingle silent now: \($0.text)" } ?? "Jingle")
+    }
+
+    private var silence: JingleSilence? {
+        settings.jingleRules.silenceReason(at: Date(), calendar: .current)
     }
 }
 

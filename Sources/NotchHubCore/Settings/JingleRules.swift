@@ -44,20 +44,38 @@ public struct JingleRules: Codable, Equatable, Sendable {
     }
 
     public func allows(at date: Date, calendar: Calendar) -> Bool {
-        if let snoozedUntil, date < snoozedUntil { return false }
+        silenceReason(at: date, calendar: calendar) == nil
+    }
+
+    /// Why the jingle would stay silent right now, or nil when it may play.
+    public func silenceReason(at date: Date, calendar: Calendar) -> JingleSilence? {
+        if let snoozedUntil, date < snoozedUntil { return .snoozed }
         let parts = calendar.dateComponents([.hour, .minute, .weekday], from: date)
         let minute = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
-        if let quietHours, quietHours.contains(minute: minute) { return false }
+        if let quietHours, quietHours.contains(minute: minute) { return .quietHours }
         if let workHours {
             let range = TimeRange(start: workHours.start, end: workHours.end)
-            guard range.contains(minute: minute) else { return false }
+            guard range.contains(minute: minute) else { return .outsideWorkHours }
             // In an overnight shift (22:00–06:00), the hours after midnight belong to the day it started.
             let afterMidnight = workHours.start > workHours.end && minute < workHours.end
             let weekday = parts.weekday ?? 0
             let shiftDay = afterMidnight ? (weekday == 1 ? 7 : weekday - 1) : weekday
-            guard workHours.weekdays.contains(shiftDay) else { return false }
+            guard workHours.weekdays.contains(shiftDay) else { return .outsideWorkHours }
         }
-        return true
+        return nil
+    }
+}
+
+/// A rule that keeps the jingle quiet.
+public enum JingleSilence: Equatable, Sendable {
+    case snoozed, quietHours, outsideWorkHours
+
+    public var text: String {
+        switch self {
+        case .snoozed: return "snoozed"
+        case .quietHours: return "quiet hours"
+        case .outsideWorkHours: return "outside your work hours"
+        }
     }
 }
 

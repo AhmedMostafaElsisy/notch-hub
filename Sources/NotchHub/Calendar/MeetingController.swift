@@ -85,8 +85,8 @@ final class MeetingController: ObservableObject {
         guard let offset = JingleTiming.startOffset(secondsUntil: secondsUntil, duration: jingle.duration) else { return }
         played[event.id] = event.start  // once per meeting, even when muted
         guard jingleEnabled else { return }
-        guard settings.jingleRules.allows(at: now, calendar: .current) else {
-            log.info("Jingle skipped: snoozed, quiet hours or outside work hours")
+        if let reason = settings.jingleRules.silenceReason(at: now, calendar: .current) {
+            log.info("Jingle skipped: \(reason.text, privacy: .public)")
             return
         }
         log.info("Jingle for \(event.title, privacy: .private) at offset \(offset, format: .fixed(precision: 1))s")
