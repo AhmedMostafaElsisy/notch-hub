@@ -63,17 +63,27 @@ private struct Ring: View {
     let label: String
     let detail: String
 
+    /// The rings fill in once when the card appears and then update without animating: an
+    /// animation every 2 s made the whole panel redraw for half of each second (~11% CPU).
+    @State private var appeared = false
+
     var body: some View {
+        // Whole percents: the ring redraws only when it moves visibly.
+        let shown = (min(max(fraction, 0), 1) * 100).rounded() / 100
         VStack(spacing: 4) {
             ZStack {
-                Circle().stroke(tint.opacity(0.16), lineWidth: 6)
-                Circle()
-                    .trim(from: 0, to: min(max(fraction, 0), 1))
-                    .stroke(AngularGradient(colors: [tint.opacity(0.55), tint], center: .center,
-                                            startAngle: .degrees(0), endAngle: .degrees(360 * max(fraction, 0.01))),
-                            style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    .shadow(color: tint.opacity(0.45), radius: 4)
+                ZStack {
+                    Circle().stroke(tint.opacity(0.16), lineWidth: 6)
+                    Circle()
+                        .trim(from: 0, to: appeared ? shown : 0)
+                        .stroke(AngularGradient(colors: [tint.opacity(0.55), tint], center: .center,
+                                                startAngle: .degrees(0), endAngle: .degrees(360 * max(shown, 0.01))),
+                                style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .shadow(color: tint.opacity(0.45), radius: 4)
+                }
+                .animation(.easeOut(duration: 0.6), value: appeared)
+                .onAppear { appeared = true }
                 Text(value)
                     .font(.system(size: 11, weight: .semibold, design: .rounded)).monospacedDigit()
                     .foregroundStyle(Theme.text)
@@ -81,7 +91,6 @@ private struct Ring: View {
                     .padding(.horizontal, 8)
             }
             .frame(width: 60, height: 60)
-            .animation(.easeOut(duration: 0.5), value: fraction)
             VStack(spacing: 0) {
                 Text(label).font(.system(size: 11, weight: .medium)).foregroundStyle(Theme.text)
                 Text(detail).font(.system(size: 9)).foregroundStyle(Theme.tertiary)
