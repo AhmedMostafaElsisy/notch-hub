@@ -7,20 +7,26 @@ struct CollapsedIsland: View {
     @EnvironmentObject var hub: HubState
     @EnvironmentObject var media: MediaController
     @EnvironmentObject var meetings: MeetingController
+    @EnvironmentObject var calendar: CalendarStore
+    /// Re-checks which meeting is next every 30 s, since one starting changes nothing else.
+    @State private var clock = Date()
     @EnvironmentObject var claude: ClaudeMonitor
     @EnvironmentObject var tasks: TaskStore
     @EnvironmentObject var focus: FocusController
 
     var body: some View {
-        if let peek = hub.peek {
-            PeekView(peek: peek, notchWidth: hub.geometry.notchWidth, height: hub.geometry.notchHeight)
-        } else {
-            strip
+        Group {
+            if let peek = hub.peek {
+                PeekView(peek: peek, notchWidth: hub.geometry.notchWidth, height: hub.geometry.notchHeight)
+            } else {
+                strip
+            }
         }
+        .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { clock = $0 }
     }
 
     @ViewBuilder private var strip: some View {
-        let next = CollapsedHints.nextMeeting(phase: meetings.phase, now: Date(), calendar: .current)
+        let next = CollapsedHints.nextMeeting(events: calendar.events, phase: meetings.phase, now: DemoMode.calendarTime(clock), calendar: .current)
         let openTasks = tasks.progress.total - tasks.progress.done
         HStack(spacing: 0) {
             HStack {

@@ -6,6 +6,7 @@ struct IslandRootView: View {
     @EnvironmentObject var hub: HubState
     @EnvironmentObject var media: MediaController
     @EnvironmentObject var meetings: MeetingController
+    @EnvironmentObject var calendar: CalendarStore
     @EnvironmentObject var claude: ClaudeMonitor
     @EnvironmentObject var tasks: TaskStore
     @EnvironmentObject var focus: FocusController
@@ -40,6 +41,9 @@ struct IslandRootView: View {
         .onChange(of: tasks.progress.total) { _, _ in updateCollapsedContent() }
         .onChange(of: focus.session) { _, _ in updateCollapsedContent() }
         .onAppear { updateCollapsedContent() }
+        .onChange(of: calendar.events) { _, _ in updateCollapsedContent() }
+        // A meeting starting changes which one is next, with no other event to notice it.
+        .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { _ in updateCollapsedContent() }
         // Open on the page that matters now: a call coming up, else Claude waiting for you.
         .onChange(of: hub.isExpanded) { _, expanded in
             guard expanded else { return }
@@ -48,7 +52,8 @@ struct IslandRootView: View {
     }
 
     private func updateCollapsedContent() {
-        let nextToday = CollapsedHints.nextMeeting(phase: meetings.phase, now: Date(), calendar: .current) != nil
+        let nextToday = CollapsedHints.nextMeeting(events: calendar.events, phase: meetings.phase,
+                                                    now: DemoMode.calendarTime(Date()), calendar: .current) != nil
         let openTasks = tasks.progress.total > tasks.progress.done
         hub.hasCollapsedContent = media.nowPlaying != nil || meetings.phase.isActive || nextToday
             || claude.waitingCount > 0 || openTasks || focus.session != nil
