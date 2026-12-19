@@ -87,8 +87,9 @@ final class JinglePlayer {
             .first { FileManager.default.fileExists(atPath: $0.path) }
     }
 
+    /// Loads the sound again even if the name is the same: an imported or removed file may
+    /// have replaced the one that was loaded.
     func select(_ newName: String) {
-        guard newName != name else { return }
         name = newName
         load(newName)
     }

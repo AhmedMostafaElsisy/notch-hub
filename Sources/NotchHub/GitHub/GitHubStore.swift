@@ -47,6 +47,10 @@ final class GitHubStore: ObservableObject {
     private var snapshot: GitHubSnapshot?
     private var pollTask: Task<Void, Never>?
     private var pausedUntil: Date?
+    /// Set after GitHub rejects the pasted token, until a new one is saved.
+    private var ignoreKeychainToken = false
+    /// Counts actions, so an old action's timer doesn't clear a newer action's message.
+    private var actionCount = 0
 
     init() {
         let saved = UserDefaults.standard.stringArray(forKey: Self.watchedKey) ?? []
@@ -82,7 +86,7 @@ final class GitHubStore: ObservableObject {
 
     func connect() async {
         connection = .checking
-        guard let (token, source) = await GitHubAuth.token() else {
+        guard let (token, source) = await GitHubAuth.token(skipKeychain: ignoreKeychainToken) else {
             client = nil
             connection = .signedOut
             return
@@ -95,6 +99,7 @@ final class GitHubStore: ObservableObject {
 
     func saveToken(_ token: String) {
         guard GitHubAuth.saveToken(token) else { lastError = "Couldn't save the token in the Keychain."; return }
+        ignoreKeychainToken = false
         Task { await connect() }
     }
 
@@ -112,11 +117,22 @@ final class GitHubStore: ObservableObject {
             let inbox = try await client.inbox()
             var allRuns: [WorkflowRun] = []
             var repoErrors: [String] = []
+            var failedRepos: Set<String> = []
             for repo in watchedRepos {
-                do { allRuns += try await client.runs(repo: repo) } catch {
+                do { allRuns += try await client.runs(repo: repo) } catch let error as GitHubError {
+                    // Sign-in and rate-limit problems affect every request: handle them below.
+                    switch error {
+                    case .unauthorized, .rateLimited: throw error
+                    default: break
+                    }
                     repoErrors.append("\(repo): \(Self.describe(error))")
+                    failedRepos.insert(repo)
+                } catch {
+                    repoErrors.append("\(repo): \(Self.describe(error))")
+                    failedRepos.insert(repo)
                 }
             }
+            allRuns = GitHubAlerts.carryOver(allRuns, from: snapshot, failedRepos: failedRepos)
             if case .connected(_, let source) = connection { connection = .connected(inbox.viewer, source) }
             self.inbox = inbox
             applyFilter()
@@ -128,7 +144,13 @@ final class GitHubStore: ObservableObject {
             GitHubAlerts.between(snapshot, next).forEach { onAlert?($0) }
             snapshot = next
         } catch GitHubError.unauthorized {
-            lastError = "GitHub rejected the token. Sign in again with `gh auth login`, or paste a new token."
+            if case .connected(_, .keychain) = connection {
+                // A bad pasted token must not hide a working `gh` login: use that until a new token is saved.
+                ignoreKeychainToken = true
+                lastError = "GitHub rejected the pasted token. Paste a new one, or sign in with `gh auth login`."
+            } else {
+                lastError = "GitHub rejected the token. Sign in again with `gh auth login`, or paste a new token."
+            }
             connection = .signedOut
             self.client = nil
         } catch GitHubError.rateLimited(let reset) {
@@ -175,17 +197,21 @@ final class GitHubStore: ObservableObject {
         guard let client, busyAction == nil else { return }
         let key = Self.key(action)
         busyAction = key
+        actionCount += 1
+        let thisAction = actionCount
         Task {
             do {
                 try await client.perform(action)
                 actionResult = (true, Self.doneText(action))
+                // A background poll may be running with the old state: wait for it, then load again.
+                while isRefreshing { try? await Task.sleep(for: .milliseconds(200)) }
                 await refresh()
             } catch {
                 actionResult = (false, Self.describe(error))
             }
             busyAction = nil
             try? await Task.sleep(for: .seconds(6))
-            actionResult = nil
+            if actionCount == thisAction { actionResult = nil }
         }
     }
 

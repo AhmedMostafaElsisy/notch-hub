@@ -20,6 +20,14 @@ public enum GitHubAlert: Equatable, Sendable {
 }
 
 public enum GitHubAlerts {
+    /// This poll's runs, plus the last known runs of repos that failed to load this time, so a
+    /// network blip neither empties the list nor makes old failures look new on the next poll.
+    public static func carryOver(_ fresh: [WorkflowRun], from old: GitHubSnapshot?, failedRepos: Set<String>) -> [WorkflowRun] {
+        guard let old, !failedRepos.isEmpty else { return fresh }
+        let failed = Set(failedRepos.map { $0.lowercased() })
+        return fresh + old.runs.filter { failed.contains($0.repo.lowercased()) }
+    }
+
     public static func between(_ old: GitHubSnapshot?, _ new: GitHubSnapshot) -> [GitHubAlert] {
         guard let old else { return [] }  // first load: everything is "new", announce nothing
         let knownPRs = Set(old.reviewRequests.map(\.id))

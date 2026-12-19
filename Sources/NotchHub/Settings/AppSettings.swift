@@ -55,7 +55,7 @@ final class AppSettings: ObservableObject {
     }
 
     func snoozeForToday() {
-        let tomorrow = Calendar.current.startOfDay(for: Date()).addingTimeInterval(24 * 3600)
+        let tomorrow = JingleRules.endOfDay(Date(), calendar: .current)
         jingleRules = JingleRules(snoozedUntil: tomorrow, quietHours: jingleRules.quietHours, workHours: jingleRules.workHours)
     }
 

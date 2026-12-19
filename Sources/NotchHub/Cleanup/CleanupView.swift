@@ -48,6 +48,7 @@ struct CleanupView: View {
                     }
                     .toggleStyle(.checkbox)
                     .padding(.vertical, 6)
+                    .disabled(cleaner.cleaning)
                     if c.id != cleaner.categories.last?.id { Divider() }
                 }
             }
@@ -79,7 +80,7 @@ struct CleanupView: View {
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = "Delete \(ByteText.format(cleaner.selectedTotal)) of caches?"
-        alert.informativeText = "This permanently deletes the selected caches and can't be undone. Apps rebuild them when needed, so the next launch or build may be slower. Caches of open apps are skipped."
+        alert.informativeText = "This permanently deletes the selected caches and can't be undone. Apps rebuild them when needed, so the next launch or build may be slower. Caches of open apps, and build folders while Xcode, Gradle or npm run, are skipped."
         let cancel = alert.addButton(withTitle: "Cancel")
         cancel.keyEquivalent = "\r"
         let delete = alert.addButton(withTitle: "Delete")
@@ -99,7 +100,9 @@ struct CleanupView: View {
     }
 
     private func resultText(_ r: StorageCleaner.Result) -> String {
-        let freed = "Freed \(ByteText.format(r.freed))."
-        return r.skipped == 0 ? freed : "\(freed) \(r.skipped) item\(r.skipped == 1 ? "" : "s") in use or protected were left."
+        var text = "Freed \(ByteText.format(r.freed))."
+        if r.skipped > 0 { text += " \(r.skipped) item\(r.skipped == 1 ? "" : "s") in use or protected were left." }
+        if !r.inUse.isEmpty { text += " Left \(r.inUse.joined(separator: ", ")) alone while in use." }
+        return text
     }
 }

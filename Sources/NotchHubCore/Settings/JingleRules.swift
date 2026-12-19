@@ -33,6 +33,12 @@ public struct WorkHours: Codable, Equatable, Sendable {
 
 /// When the jingle may play. Each rule is off when nil.
 public struct JingleRules: Codable, Equatable, Sendable {
+    /// The next midnight after `date`: the end of "snooze for today", on 23- and 25-hour days too.
+    public static func endOfDay(_ date: Date, calendar: Calendar) -> Date {
+        let start = calendar.startOfDay(for: date)
+        return calendar.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86_400)
+    }
+
     public var snoozedUntil: Date?
     public var quietHours: TimeRange?
     public var workHours: WorkHours?

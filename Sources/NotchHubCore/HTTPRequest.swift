@@ -14,7 +14,9 @@ public struct HTTPRequest: Equatable, Sendable {
         case invalid
     }
 
-    public static let maxBodyBytes = 512 * 1024
+    /// Tool results (a big file read) can make a PostToolUse event several MB. Dropping one could
+    /// leave a session showing "needs you", so the cap only guards against runaway input.
+    public static let maxBodyBytes = 16 * 1024 * 1024
     private static let headerEnd = Data("\r\n\r\n".utf8)
 
     public static func parse(_ data: Data) -> ParseResult {

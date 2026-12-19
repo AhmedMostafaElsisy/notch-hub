@@ -20,18 +20,22 @@ public struct DayTimeline: Equatable, Sendable {
 
     public init(events: [MeetingEvent], day: Date, calendar: Calendar) {
         let midnight = calendar.startOfDay(for: day)
-        let timed = events.filter { !$0.isAllDay && calendar.isDate($0.start, inSameDayAs: day) }
+        let nextMidnight = calendar.date(byAdding: .day, value: 1, to: midnight) ?? midnight.addingTimeInterval(86_400)
+        // Anything that overlaps today, including a meeting that began last night.
+        let timed = events.filter { !$0.isAllDay && $0.start < nextMidnight && $0.end > midnight }
             .sorted { $0.start < $1.start }
         meetings = timed
-        let firstHour = timed.map { calendar.component(.hour, from: $0.start) }.min() ?? 9
+        let firstHour = timed.map { $0.start < midnight ? 0 : calendar.component(.hour, from: $0.start) }.min() ?? 9
         let lastEnd = timed.map { e -> Int in
             let h = calendar.component(.hour, from: e.end), m = calendar.component(.minute, from: e.end)
             return calendar.isDate(e.end, inSameDayAs: day) ? h + (m > 0 ? 1 : 0) : 24
         }.max() ?? 18
         startHour = min(9, firstHour)
         endHour = max(18, lastEnd)
-        windowStart = midnight.addingTimeInterval(Double(startHour) * 3600)
-        windowEnd = midnight.addingTimeInterval(Double(endHour) * 3600)
+        // Clock hours, not "midnight + n × 3600", so days when the clocks change line up.
+        windowStart = calendar.date(bySettingHour: startHour, minute: 0, second: 0, of: midnight) ?? midnight
+        windowEnd = endHour >= 24 ? nextMidnight
+            : calendar.date(bySettingHour: endHour, minute: 0, second: 0, of: midnight) ?? nextMidnight
         let span = windowEnd.timeIntervalSince(windowStart)
         let start = windowStart
         blocks = timed.map { e in

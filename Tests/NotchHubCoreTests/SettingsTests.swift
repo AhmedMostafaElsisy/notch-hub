@@ -163,3 +163,15 @@ struct JingleSilenceTests {
         #expect(JingleSilence.outsideWorkHours.text == "outside your work hours")
     }
 }
+
+@Suite("Snooze for today")
+struct SnoozeTodayTests {
+    @Test func endsAtMidnightEvenWhenTheDayIs25Hours() {
+        var berlin = Calendar(identifier: .gregorian)
+        berlin.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        // 25 October 2026: clocks go back, the day has 25 hours.
+        let noon = berlin.date(from: DateComponents(year: 2026, month: 10, day: 25, hour: 12))!
+        let midnight = berlin.date(from: DateComponents(year: 2026, month: 10, day: 26))!
+        #expect(JingleRules.endOfDay(noon, calendar: berlin) == midnight)
+    }
+}

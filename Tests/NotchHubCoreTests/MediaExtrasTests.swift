@@ -87,6 +87,24 @@ struct DayTimelineTests {
         #expect(abs(block.end - 1.0 / 9.0) < 0.001)
     }
 
+    @Test func showsAMeetingThatStartedYesterday() throws {
+        let yesterday = cal.date(byAdding: .day, value: -1, to: at(23))!
+        let t = DayTimeline(events: [event("late", yesterday, at(1))], day: at(12), calendar: cal)
+        let block = try #require(t.blocks.first)
+        #expect(t.startHour == 0)
+        #expect(block.start == 0)
+    }
+
+    @Test func hoursFollowTheClockOnDaylightSavingDays() {
+        var berlin = Calendar(identifier: .gregorian)
+        berlin.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        // 29 March 2026: clocks jump from 02:00 to 03:00.
+        let day = berlin.date(from: DateComponents(year: 2026, month: 3, day: 29, hour: 12))!
+        let nine = berlin.date(from: DateComponents(year: 2026, month: 3, day: 29, hour: 9))!
+        let t = DayTimeline(events: [], day: day, calendar: berlin)
+        #expect(t.position(of: nine) == 0)
+    }
+
     @Test func nowMarkerOnlyInsideTheWindow() {
         let t = DayTimeline(events: [], day: at(12), calendar: cal)
         #expect(abs((t.position(of: at(13, 30)) ?? -1) - 0.5) < 0.001)

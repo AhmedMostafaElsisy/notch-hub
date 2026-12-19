@@ -152,3 +152,33 @@ struct WatchedRepoFilterTests {
         #expect(WatchedRepos.filter([pr("Org/App")], watched: ["org/app"]).count == 1)
     }
 }
+
+@Suite("Runs when a repo fails to load")
+struct RunCarryOverTests {
+    let t = Date(timeIntervalSince1970: 1_800_000_000)
+    func run(_ id: Int, repo: String, _ state: RunState) -> WorkflowRun {
+        WorkflowRun(id: id, repo: repo, workflow: "CI", title: "t", branch: "main", state: state, event: "push",
+                    actor: "me", url: URL(string: "https://github.com/\(repo)/actions/runs/\(id)")!, updatedAt: t)
+    }
+
+    @Test func keepsLastKnownRunsOfAFailedRepo() {
+        let old = GitHubSnapshot(viewer: "me", reviewRequests: [], runs: [run(1, repo: "org/a", .failure), run(2, repo: "org/b", .success)])
+        let fresh = [run(3, repo: "org/b", .success)]
+        let merged = GitHubAlerts.carryOver(fresh, from: old, failedRepos: ["org/a"])
+        #expect(merged.map(\.id).sorted() == [1, 3])
+    }
+
+    @Test func aBlipDoesNotReannounceOldFailures() {
+        let old = GitHubSnapshot(viewer: "me", reviewRequests: [], runs: [run(1, repo: "org/a", .failure)])
+        // Poll 2: org/a failed to load. Poll 3: it loads again with the same failed run.
+        let mid = GitHubSnapshot(viewer: "me", reviewRequests: [],
+                                 runs: GitHubAlerts.carryOver([], from: old, failedRepos: ["org/a"]))
+        #expect(GitHubAlerts.between(old, mid).isEmpty)
+        let back = GitHubSnapshot(viewer: "me", reviewRequests: [], runs: [run(1, repo: "org/a", .failure)])
+        #expect(GitHubAlerts.between(mid, back).isEmpty)
+    }
+
+    @Test func nothingToCarryOnFirstLoad() {
+        #expect(GitHubAlerts.carryOver([], from: nil, failedRepos: ["org/a"]).isEmpty)
+    }
+}

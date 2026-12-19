@@ -108,9 +108,12 @@ final class ClaudeEventServer: @unchecked Sendable {
     private func accept(_ conn: NWConnection) {
         guard open < Self.maxOpen else { conn.cancel(); return }
         open += 1
+        // A failed connection is cancelled afterwards too: count it down only once.
+        var counted = true
         conn.stateUpdateHandler = { [weak self] state in
             switch state {
-            case .cancelled, .failed: self?.open -= 1
+            case .cancelled, .failed:
+                if counted { counted = false; self?.open -= 1 }
             default: break
             }
         }

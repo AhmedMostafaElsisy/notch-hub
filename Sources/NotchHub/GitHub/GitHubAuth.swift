@@ -12,8 +12,8 @@ enum GitHubAuth {
     private static let account = "personal-access-token"
     private static let ghPaths = ["/opt/homebrew/bin/gh", "/usr/local/bin/gh", "/usr/bin/gh"]
 
-    static func token() async -> (String, Source)? {
-        if let pat = readKeychain() { return (pat, .keychain) }
+    static func token(skipKeychain: Bool = false) async -> (String, Source)? {
+        if !skipKeychain, let pat = readKeychain() { return (pat, .keychain) }
         if let cli = await tokenFromCLI() { return (cli, .githubCLI) }
         return nil
     }

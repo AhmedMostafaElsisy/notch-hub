@@ -9,6 +9,8 @@ final class StorageCleaner: ObservableObject {
     struct Result: Equatable {
         let freed: Int64
         let skipped: Int
+        /// Folders left whole because the app or tool using them was running.
+        let inUse: [String]
     }
 
     @Published private(set) var sizes: [String: Int64] = [:]
@@ -42,24 +44,50 @@ final class StorageCleaner: ObservableObject {
     }
 
     func clean() {
-        guard !cleaning, !selected.isEmpty else { return }
+        guard !cleaning, !scanning, !selected.isEmpty else { return }
         cleaning = true
-        let before = selectedTotal
-        let roots = categories.filter { selected.contains($0.id) }.map { $0.url(home: home) }
-        let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
+        // Fixed at the start: ticking boxes while it runs changes nothing.
+        let chosen = categories.filter { selected.contains($0.id) }
+        let apps = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
         Task.detached(priority: .utility) {
+            let running = apps.union(Self.runningProcessNames())
+            let busy = chosen.filter { CleanupPlan.inUse($0, running: running) }
+            let toClean = chosen.filter { !busy.contains($0) }
+            var before: [String: Int64] = [:]
+            for c in toClean { before[c.id] = Self.size(of: c.url(home: Self.home)) }
             var skipped = 0
-            for root in roots { skipped += Self.emptyFolder(root, skipping: running) }
+            for c in toClean { skipped += Self.emptyFolder(c.url(home: Self.home), skipping: running) }
             var after: [String: Int64] = [:]
             for c in CleanupCategory.all { after[c.id] = Self.size(of: c.url(home: Self.home)) }
-            let measured = after, notRemoved = skipped
+            let freed = CleanupPlan.freed(before: before, after: after, cleaned: Set(toClean.map(\.id)))
+            let measured = after, notRemoved = skipped, left = busy.map(\.title)
             await MainActor.run {
-                let remaining = CleanupPlan.total(measured, selected: self.selected)
                 self.sizes = measured
-                self.lastResult = Result(freed: max(0, before - remaining), skipped: notRemoved)
+                self.lastResult = Result(freed: freed, skipped: notRemoved, inUse: left)
                 self.cleaning = false
-                self.log.info("Cleanup freed \(before - remaining, privacy: .public) bytes, skipped \(notRemoved, privacy: .public)")
+                self.log.info("Cleanup freed \(freed, privacy: .public) bytes, skipped \(notRemoved, privacy: .public), in use \(left.count, privacy: .public)")
             }
+        }
+    }
+
+    /// Names of running command-line tools (java, npm, xcodebuild…), which have no bundle id.
+    nonisolated private static func runningProcessNames() -> Set<String> {
+        let ps = Process()
+        ps.executableURL = URL(fileURLWithPath: "/bin/ps")
+        ps.arguments = ["-Ac", "-o", "comm="]
+        let pipe = Pipe()
+        ps.standardOutput = pipe
+        ps.standardError = FileHandle.nullDevice
+        do {
+            try ps.run()
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+            ps.waitUntilExit()
+            return Set(String(decoding: data, as: UTF8.self).split(separator: "\n")
+                .map { $0.trimmingCharacters(in: .whitespaces) })
+        } catch {
+            // Without the list, treat every tool as running: skipping is the safe side.
+            Logger(subsystem: "dev.notchhub.NotchHub", category: "cleanup").error("Listing processes failed: \(error.localizedDescription, privacy: .public)")
+            return Set(CleanupCategory.all.flatMap(\.usedBy))
         }
     }
 
