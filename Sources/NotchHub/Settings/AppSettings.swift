@@ -7,6 +7,10 @@ import ServiceManagement
 /// Preferences that outlive a restart: jingle rules, which sections go on which page, start at login.
 @MainActor
 final class AppSettings: ObservableObject {
+    /// The Settings window's open tab, so the bell menu can open it on Jingle.
+    /// `NOTCHHUB_SETTINGS_TAB=jingle` picks it at launch (for UI work).
+    @Published var settingsTab: SettingsTab =
+        SettingsTab(rawValue: ProcessInfo.processInfo.environment["NOTCHHUB_SETTINGS_TAB"] ?? "") ?? .general
     @Published var jingleRules: JingleRules { didSet { save(jingleRules, Keys.rules) } }
     @Published var layout: DashboardLayout { didSet { save(layout, Keys.layout) } }
     @Published private(set) var launchAtLogin: Bool
@@ -73,4 +77,8 @@ final class AppSettings: ObservableObject {
         guard let data = UserDefaults.standard.data(forKey: key) else { return nil }
         return try? JSONDecoder().decode(type, from: data)
     }
+}
+
+enum SettingsTab: String, Hashable {
+    case general, jingle, layout
 }

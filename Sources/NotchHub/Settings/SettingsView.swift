@@ -29,11 +29,13 @@ final class SettingsWindowController {
 }
 
 struct SettingsView: View {
+    @EnvironmentObject var settings: AppSettings
+
     var body: some View {
-        TabView {
-            GeneralSettings().tabItem { Label("General", systemImage: "gearshape") }
-            JingleSettings().tabItem { Label("Jingle", systemImage: "bell") }
-            LayoutSettings().tabItem { Label("Layout", systemImage: "rectangle.split.3x1") }
+        TabView(selection: $settings.settingsTab) {
+            GeneralSettings().tabItem { Label("General", systemImage: "gearshape") }.tag(SettingsTab.general)
+            JingleSettings().tabItem { Label("Jingle", systemImage: "bell") }.tag(SettingsTab.jingle)
+            LayoutSettings().tabItem { Label("Layout", systemImage: "rectangle.split.3x1") }.tag(SettingsTab.layout)
         }
         .padding(16)
         .frame(width: 520, height: 460)
@@ -171,13 +173,35 @@ private struct WeekdayPicker: View {
             let first = Calendar.current.firstWeekday
             ForEach((0..<7).map { (first - 1 + $0) % 7 + 1 }, id: \.self) { day in
                 let on = selection.contains(day)
-                Button(Calendar.current.veryShortWeekdaySymbols[day - 1]) {
+                Button {
                     selection = on ? selection.subtracting([day]) : selection.union([day])
+                } label: {
+                    // Drawn by hand: a bordered button's tint barely changes, so on and off looked alike.
+                    Text(Calendar.current.veryShortWeekdaySymbols[day - 1])
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(on ? Color.white : Color.secondary)
+                        .frame(width: 28, height: 28)
+                        .background(on ? Color.accentColor : Color.clear, in: Circle())
+                        .overlay(Circle().strokeBorder(on ? Color.clear : Color.secondary.opacity(0.5)))
+                        .contentShape(Circle())
                 }
-                .buttonStyle(.bordered)
-                .tint(on ? .accentColor : .secondary)
+                .buttonStyle(.plain)
+                .accessibilityLabel(Calendar.current.weekdaySymbols[day - 1])
+                .accessibilityValue(on ? "On" : "Off")
+                .help(Calendar.current.weekdaySymbols[day - 1] + (on ? ": on" : ": off"))
             }
+            Spacer(minLength: 8)
+            Text(summary).font(.system(size: 11)).foregroundStyle(.secondary)
         }
+    }
+
+    /// "Mon, Wed, Thu, Fri" in week order, so the choice can be read at a glance.
+    private var summary: String {
+        let first = Calendar.current.firstWeekday
+        let days = (0..<7).map { (first - 1 + $0) % 7 + 1 }.filter(selection.contains)
+        if days.isEmpty { return "No days" }
+        if days.count == 7 { return "Every day" }
+        return days.map { Calendar.current.shortWeekdaySymbols[$0 - 1] }.joined(separator: ", ")
     }
 }
 
