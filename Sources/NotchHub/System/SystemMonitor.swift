@@ -33,6 +33,8 @@ final class SystemMonitor: ObservableObject {
     private var visible = false
 
     func start() {
+        // Free space is cheap to read and Settings shows it too, so have it from the start.
+        if disk == nil { disk = readDisk() }
         pollTask?.cancel()
         pollTask = Task { [weak self] in
             while !Task.isCancelled {

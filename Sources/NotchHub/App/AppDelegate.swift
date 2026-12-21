@@ -21,6 +21,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var cleanupWindow = CleanupWindowController(cleaner: cleaner)
     private lazy var settingsWindow = SettingsWindowController { [unowned self] in
         SettingsView().environmentObject(self.settings).environmentObject(self.meetings)
+            .environmentObject(self.calendar).environmentObject(self.claude).environmentObject(self.github)
+            .environmentObject(self.system).environmentObject(self.hub)
     }
     private var window: NotchWindow?
     private var statusItem: NSStatusItem?
@@ -129,7 +131,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .scan((nil, nil) as (NowPlaying?, NowPlaying?)) { pair, next in (pair.1, next) }
             .dropFirst()  // the song already playing at launch is not news
             .sink { [weak self] old, new in
-                guard let self, let new, CollapsedHints.isNewTrack(from: old, to: new),
+                guard let self, self.settings.trackAlerts, let new, CollapsedHints.isNewTrack(from: old, to: new),
                       !self.hub.isExpanded, !self.meetings.phase.isActive, self.claude.waitingCount == 0 else { return }
                 self.hub.show(Peek(symbol: "music.note", title: new.title, detail: new.artist,
                                    tint: Theme.Accent.music), for: 3)

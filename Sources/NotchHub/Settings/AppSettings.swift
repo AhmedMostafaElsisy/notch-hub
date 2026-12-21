@@ -9,8 +9,8 @@ import ServiceManagement
 final class AppSettings: ObservableObject {
     /// The Settings window's open tab, so the bell menu can open it on Jingle.
     /// `NOTCHHUB_SETTINGS_TAB=jingle` picks it at launch (for UI work).
-    @Published var settingsTab: SettingsTab =
-        SettingsTab(rawValue: ProcessInfo.processInfo.environment["NOTCHHUB_SETTINGS_TAB"] ?? "") ?? .general
+    @Published var settingsPage: SettingsPage =
+        SettingsPage(rawValue: ProcessInfo.processInfo.environment["NOTCHHUB_SETTINGS_TAB"] ?? "") ?? .overview
     @Published var jingleRules: JingleRules { didSet { save(jingleRules, Keys.rules) } }
     @Published var layout: DashboardLayout { didSet { save(layout, Keys.layout) } }
     @Published private(set) var launchAtLogin: Bool
@@ -18,6 +18,8 @@ final class AppSettings: ObservableObject {
     @Published var powerAlerts: Bool { didSet { defaults.set(powerAlerts, forKey: Keys.powerAlerts) } }
     /// Headphones connecting or disconnecting, beside the notch.
     @Published var headphoneAlerts: Bool { didSet { defaults.set(headphoneAlerts, forKey: Keys.headphoneAlerts) } }
+    /// The new song's name beside the notch when the track changes.
+    @Published var trackAlerts: Bool { didSet { defaults.set(trackAlerts, forKey: Keys.trackAlerts) } }
     @Published private(set) var loginError: String?
 
     private enum Keys {
@@ -25,6 +27,7 @@ final class AppSettings: ObservableObject {
         static let layout = "settings.layout"
         static let powerAlerts = "settings.powerAlerts"
         static let headphoneAlerts = "settings.headphoneAlerts"
+        static let trackAlerts = "settings.trackAlerts"
     }
 
     private let defaults = UserDefaults.standard
@@ -36,6 +39,7 @@ final class AppSettings: ObservableObject {
         launchAtLogin = SMAppService.mainApp.status == .enabled
         powerAlerts = UserDefaults.standard.object(forKey: Keys.powerAlerts) as? Bool ?? true
         headphoneAlerts = UserDefaults.standard.object(forKey: Keys.headphoneAlerts) as? Bool ?? true
+        trackAlerts = UserDefaults.standard.object(forKey: Keys.trackAlerts) as? Bool ?? true
     }
 
     // MARK: Start at login
@@ -87,6 +91,8 @@ final class AppSettings: ObservableObject {
     }
 }
 
-enum SettingsTab: String, Hashable {
-    case general, jingle, layout
+/// The pages of the Settings window, in sidebar order.
+enum SettingsPage: String, Hashable, CaseIterable, Identifiable {
+    case overview, general, alerts, layout, calendar, jingle, claude, github, storage
+    var id: String { rawValue }
 }

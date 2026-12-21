@@ -327,7 +327,7 @@ struct JingleMenu: View {
             if meetings.jingleEnabled, let reason = silence {
                 Text("Silent now: \(reason.text)")
                 if reason == .outsideWorkHours || reason == .quietHours {
-                    Button("Change work and quiet hours…") { settings.settingsTab = .jingle; hub.openSettings?() }
+                    Button("Change work and quiet hours…") { settings.settingsPage = .jingle; hub.openSettings?() }
                 }
             }
             Divider()
@@ -342,7 +342,7 @@ struct JingleMenu: View {
                 Button("Snooze 1 hour") { settings.snooze(for: 3600) }
                 Button("Snooze for today") { settings.snoozeForToday() }
             }
-            Button("Jingle settings…") { settings.settingsTab = .jingle; hub.openSettings?() }
+            Button("Jingle settings…") { settings.settingsPage = .jingle; hub.openSettings?() }
         } label: {
             Image(systemName: !meetings.jingleEnabled || silence != nil ? "bell.slash" : "bell")
                 .font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.secondary)
