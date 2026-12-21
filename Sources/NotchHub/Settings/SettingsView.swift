@@ -54,6 +54,10 @@ private struct GeneralSettings: View {
             }
             Text("Works best with NotchHub.app in your Applications folder.")
                 .font(.caption).foregroundStyle(.secondary)
+            Section("Beside the notch") {
+                Toggle("Charging, fully charged and low battery", isOn: $settings.powerAlerts)
+                Toggle("Headphones connecting", isOn: $settings.headphoneAlerts)
+            }
         }
         .formStyle(.grouped)
     }

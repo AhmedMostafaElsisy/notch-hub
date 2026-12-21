@@ -5,15 +5,16 @@ import SwiftUI
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let hub = HubState()
+    let hub = HubState()
     private let media = MediaController()
     private let volume = SystemVolume()
     private let calendar = CalendarStore()
     private let system = SystemMonitor()
+    let devices = DeviceWatcher()
     private let claude = ClaudeMonitor()
     private let github = GitHubStore()
     private let tasks = TaskStore()
-    private let settings = AppSettings()
+    let settings = AppSettings()
     private let focus = FocusController()
     private lazy var meetings = MeetingController(calendar: calendar, settings: settings)
     private let cleaner = StorageCleaner()
@@ -63,6 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         installStatusItem()
         announceNewTracks()
+        startDeviceAlerts()
         focus.onFinish = { [weak self] session in
             self?.hub.show(Peek(symbol: "timer", title: session.task ?? "Focus", detail: "Time's up",
                                 tint: Theme.Accent.tasks), for: 8)
@@ -89,6 +91,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         meetings.stop()
         focus.stop()
         system.stop()
+        devices.stop()
         claude.stop()
         github.stop()
         calendar.stop()
@@ -148,5 +151,70 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(withTitle: "Quit NotchHub", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.menu = menu
         statusItem = item
+    }
+}
+
+// MARK: Power and headphones
+
+extension AppDelegate {
+    func startDeviceAlerts() {
+        devices.onPower = { [weak self] alert in
+            guard let self, self.settings.powerAlerts else { return }
+            self.hub.show(Self.peek(for: alert), for: 5)
+        }
+        devices.onHeadphones = { [weak self] alert, battery in
+            guard let self, self.settings.headphoneAlerts else { return }
+            self.hub.show(Self.peek(for: alert, battery: battery), for: 5)
+        }
+        if !DemoMode.isOn { devices.start() }
+        // `NOTCHHUB_TRY_PEEK=charging|low|full|airpods|headphones` shows one at launch (for UI work).
+        if let sample = ProcessInfo.processInfo.environment["NOTCHHUB_TRY_PEEK"] {
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(2))
+                guard let self else { return }
+                switch sample {
+                case "charging": self.hub.show(Self.peek(for: .pluggedIn(82)), for: 30)
+                case "low": self.hub.show(Self.peek(for: .low(20)), for: 30)
+                case "full": self.hub.show(Self.peek(for: .full), for: 30)
+                case "headphones":
+                    let wired = AudioOutput(uid: "jack", name: "Headphones", kind: .wired)
+                    self.hub.show(Self.peek(for: .connected(wired), battery: nil), for: 30)
+                default:
+                    let buds = AudioOutput(uid: "demo", name: "AirPods Pro", kind: .bluetooth)
+                    self.hub.show(Self.peek(for: .connected(buds), battery: 75), for: 30)
+                }
+            }
+        }
+    }
+
+    static func peek(for alert: PowerAlert) -> Peek {
+        switch alert {
+        case .pluggedIn(let percent):
+            return Peek(symbol: "bolt.fill", title: "Charging", detail: "\(percent)%", tint: Theme.Accent.disk)
+        case .full:
+            return Peek(symbol: "battery.100.bolt", title: "Fully charged", detail: "100%", tint: Theme.Accent.disk)
+        case .low(let percent):
+            return Peek(symbol: percent <= 10 ? "battery.0" : "battery.25", title: "Low battery",
+                        detail: "\(percent)%", tint: Theme.danger)
+        }
+    }
+
+    static func peek(for alert: HeadphoneAlert, battery: Int?) -> Peek {
+        switch alert {
+        case .connected(let output):
+            let detail = battery.map { "\($0)%" } ?? "Connected"
+            let tint = (battery ?? 100) <= 20 ? Theme.danger : Theme.Accent.disk
+            return Peek(symbol: symbol(for: output), title: output.name, detail: detail, tint: tint)
+        case .disconnected(let output):
+            return Peek(symbol: symbol(for: output), title: output.name, detail: "Disconnected", tint: Theme.secondary)
+        }
+    }
+
+    private static func symbol(for output: AudioOutput) -> String {
+        let name = output.name.lowercased()
+        if name.contains("airpods max") { return "airpodsmax" }
+        if name.contains("airpods pro") { return "airpodspro" }
+        if name.contains("airpods") { return "airpods" }
+        return "headphones"
     }
 }

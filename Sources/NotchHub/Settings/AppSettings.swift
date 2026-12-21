@@ -14,11 +14,17 @@ final class AppSettings: ObservableObject {
     @Published var jingleRules: JingleRules { didSet { save(jingleRules, Keys.rules) } }
     @Published var layout: DashboardLayout { didSet { save(layout, Keys.layout) } }
     @Published private(set) var launchAtLogin: Bool
+    /// Plugging in, fully charged and low battery, beside the notch.
+    @Published var powerAlerts: Bool { didSet { defaults.set(powerAlerts, forKey: Keys.powerAlerts) } }
+    /// Headphones connecting or disconnecting, beside the notch.
+    @Published var headphoneAlerts: Bool { didSet { defaults.set(headphoneAlerts, forKey: Keys.headphoneAlerts) } }
     @Published private(set) var loginError: String?
 
     private enum Keys {
         static let rules = "settings.jingleRules"
         static let layout = "settings.layout"
+        static let powerAlerts = "settings.powerAlerts"
+        static let headphoneAlerts = "settings.headphoneAlerts"
     }
 
     private let defaults = UserDefaults.standard
@@ -28,6 +34,8 @@ final class AppSettings: ObservableObject {
         jingleRules = Self.load(JingleRules.self, Keys.rules) ?? JingleRules()
         layout = (Self.load(DashboardLayout.self, Keys.layout) ?? .standard).repaired()
         launchAtLogin = SMAppService.mainApp.status == .enabled
+        powerAlerts = UserDefaults.standard.object(forKey: Keys.powerAlerts) as? Bool ?? true
+        headphoneAlerts = UserDefaults.standard.object(forKey: Keys.headphoneAlerts) as? Bool ?? true
     }
 
     // MARK: Start at login
