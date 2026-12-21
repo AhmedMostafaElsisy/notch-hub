@@ -138,6 +138,9 @@ The notch sits in the middle of your screen doing nothing. NotchHub puts the thi
 The notch stays quiet but useful: the meeting countdown, your next meeting, the cover of what's playing,
 the focus timer, open tasks, and an orange ✦ when Claude needs you.
 
+Short alerts slide out beside it too: **Charging** and **Fully charged**, a red **Low battery** at 20% and 10%,
+your **AirPods or headphones** connecting (with their battery when macOS reports it), and the new song when the track changes.
+
 ---
 
 ## 🚀 Install
@@ -204,9 +207,17 @@ Approve and Merge only apply to the exact commit you saw, so code pushed after y
 
 Open from the `…` menu in the panel or the menu bar icon.
 
+The **Overview** shows every feature with its live status (meetings today, Claude sessions, your GitHub account, free space),
+and puts anything that needs you first, in orange. The sidebar has a page for each:
+
 - **General:** start at login
-- **Jingle:** sound, preview, add your own, snooze, quiet hours, work hours and days
-- **Layout:** put each section on Today, Work, or hide it
+- **Notch alerts:** battery, headphones and song-change alerts on or off
+- **Pages:** put each section on Today, Work, or hide it
+- **Calendar:** connect, refresh, and the Google account tip
+- **Meeting jingle:** sound, preview, add your own, snooze, quiet hours, work hours and days
+- **Claude Code:** set up, update or remove the hooks
+- **GitHub:** sign-in and a searchable list of repos to watch
+- **Storage:** free space and the cache cleaner
 
 ## 🔒 Privacy
 
@@ -278,6 +289,8 @@ open --env NOTCHHUB_DEMO=1 --env NOTCHHUB_PIN_OPEN=1 build/NotchHub.app
 | `NOTCHHUB_DATA_DIR=<folder>` | Use another folder for tasks, jingles and the Claude socket. |
 | `NOTCHHUB_CLEANUP_HOME=<folder>` | Point Clean up at a fake home folder. |
 | `NOTCHHUB_OPEN_SETTINGS=1` | Open Settings at launch. |
+| `NOTCHHUB_SETTINGS_TAB=github` | Open Settings on that page (`overview`, `alerts`, `calendar`, `jingle`, `claude`, `github`, `storage`…). |
+| `NOTCHHUB_TRY_PEEK=charging` | Show a sample alert (`charging`, `full`, `low`, `airpods`, `headphones`). |
 | `CLAUDE_CONFIG_DIR=<folder>` | Use another Claude Code settings folder. |
 
 ```
