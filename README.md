@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/media/NotchHub-demo.mp4"><img src="docs/media/NotchHub-demo.gif" alt="NotchHub demo: hovering the notch opens a panel with system stats, Claude Code and GitHub, then calendar, music and tasks" width="560"></a>
+  <a href="docs/media/NotchHub-demo.mp4"><img src="docs/media/NotchHub-demo.gif" alt="NotchHub demo: clicking the notch does nothing, then it opens a panel with GitHub reviews, Claude Code, system stats, calendar and tasks" width="400"></a>
 </p>
 
 <p align="center"><sub>Hover the notch and the panel drops down. Move away and it tucks back in. ▶️ <a href="docs/media/NotchHub-demo.mp4">Watch with sound</a></sub></p>
