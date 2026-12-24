@@ -15,6 +15,8 @@ CONTENTS="$APP/Contents"
 rm -rf "$APP"
 mkdir -p "$CONTENTS/MacOS" "$CONTENTS/Resources"
 cp "$BIN" "$CONTENTS/MacOS/NotchHub"
+# Debug symbols carry the paths of the machine that built the app; release builds leave them out.
+if [ "$CONFIG" = release ]; then strip -S "$CONTENTS/MacOS/NotchHub"; fi
 cp -R "$ROOT/Resources/Jingles" "$CONTENTS/Resources/Jingles"
 cp "$ROOT/Resources/AppIcon.icns" "$CONTENTS/Resources/AppIcon.icns"
 
@@ -27,8 +29,8 @@ cat > "$CONTENTS/Info.plist" <<'PLIST'
   <key>CFBundleDisplayName</key><string>NotchHub</string>
   <key>CFBundleIdentifier</key><string>dev.notchhub.NotchHub</string>
   <key>CFBundleExecutable</key><string>NotchHub</string>
-  <key>CFBundleVersion</key><string>3</string>
-  <key>CFBundleShortVersionString</key><string>1.3.0</string>
+  <key>CFBundleVersion</key><string>4</string>
+  <key>CFBundleShortVersionString</key><string>1.3.1</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
