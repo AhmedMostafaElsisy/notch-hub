@@ -144,7 +144,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// A menu bar icon: the way to quit, and the fallback on screens without a notch.
     private func installStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "rectangle.topthird.inset.filled", accessibilityDescription: "NotchHub")
+        item.button?.image = MenuBarIcon.image()
         let menu = NSMenu()
         let settingsItem = NSMenuItem(title: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
         settingsItem.target = self

@@ -289,7 +289,7 @@ open --env NOTCHHUB_DEMO=1 --env NOTCHHUB_PIN_OPEN=1 build/NotchHub.app
 - `Scripts/make-dmg.sh` builds a release app and `build/NotchHub-<version>.dmg` (signed ad hoc).
 - `Scripts/bundle.sh` signs with your first "Apple Development" certificate if you have one, so macOS keeps
   permissions across rebuilds. Pick one with `NOTCHHUB_SIGN_IDENTITY` or a SHA-1 in `.signing-identity` (git-ignored).
-- The icon is drawn by `Scripts/make-icon.swift`, the built-in chime by `Scripts/make-chime.py`.
+- The icon is rendered by `Scripts/make-icon.py` (needs Blender), the built-in chime by `Scripts/make-chime.py`.
 
 | Variable | Effect |
 |---|---|
