@@ -145,6 +145,17 @@ your **AirPods or headphones** connecting (with their battery when macOS reports
 
 ## 🚀 Install
 
+**One command** (Apple Silicon, macOS 14 or later). Paste it in Terminal:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/AhmedMostafaElsisy/notch-hub/main/Scripts/install.sh | bash
+```
+
+It downloads the latest release, checks it against GitHub's SHA-256, and puts NotchHub in Applications. No password needed.
+Run it again to update; your settings and tasks are kept. You can [read the script](Scripts/install.sh) first.
+
+**Or by hand:**
+
 1. **[Download the latest .dmg](https://github.com/AhmedMostafaElsisy/notch-hub/releases/latest)**
 2. Open it and drag **NotchHub** onto **Applications**.
 3. Open NotchHub. It isn't notarized by Apple yet, so macOS blocks it the first time. Either:
