@@ -67,11 +67,20 @@ struct SectionCard<Accessory: View, Content: View>: View {
     var accent: Color = Theme.secondary
     @ViewBuilder var accessory: () -> Accessory
     @ViewBuilder var content: () -> Content
+    @Environment(\.cardClose) private var close
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: symbol).font(.system(size: 10, weight: .semibold)).foregroundStyle(accent)
+                    .opacity(close?.isShown == true ? 0 : 1)
+                    .overlay {
+                        // The icon turns into the ✕, so nothing in the header moves or gets covered.
+                        if let close {
+                            CloseButton(label: close.label, tint: accent, action: close.action)
+                                .help(CardClose.help).opacity(close.isShown ? 1 : 0)
+                        }
+                    }
                 // A title that doesn't fit steps aside; the icon and colour still name the card.
                 ViewThatFits(in: .horizontal) {
                     Text(title.uppercased()).font(.system(size: 10, weight: .semibold)).tracking(0.6).lineLimit(1).fixedSize()

@@ -64,6 +64,7 @@ private struct CoverCard: View {
     let artwork: NSImage
     let accent: Color
     let hint: AnyView
+    @Environment(\.cardClose) private var close
 
     private let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
 
@@ -90,6 +91,14 @@ private struct CoverCard: View {
         }
         .overlay(alignment: .topTrailing) {
             SourceMenu(style: .onCover).padding(10)
+        }
+        .overlay(alignment: .topLeading) {
+            if let close {
+                // Same dark glass as the player menu opposite.
+                CloseButton(label: close.label, tint: .white, action: close.action)
+                    .background(.black.opacity(0.45), in: Circle())
+                    .help(CardClose.help).padding(10).opacity(close.isShown ? 1 : 0)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipShape(shape)

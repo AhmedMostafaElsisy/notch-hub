@@ -68,7 +68,7 @@ struct CardRow: View {
     }
 }
 
-/// Shows a ✕ over the card's icon while the pointer is on the card.
+/// Lets a card be hidden: while the pointer is on it, the card shows a ✕ in its own style.
 private struct ClosableCard: ViewModifier {
     let title: String
     let close: () -> Void
@@ -76,28 +76,40 @@ private struct ClosableCard: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .overlay(alignment: .topLeading) {
-                CloseButton(label: "Hide \(title)") { withAnimation(.easeOut(duration: 0.2)) { close() } }
-                    .padding(.leading, 9).padding(.top, 11)
-                    .opacity(hovering ? 1 : 0)
-                    .help("Hide this card. Bring it back from the ··· menu.")
-            }
-            .onHover { inside in withAnimation(.easeOut(duration: 0.12)) { hovering = inside } }
+            .environment(\.cardClose, CardClose(label: "Hide \(title)", isShown: hovering) {
+                withAnimation(.easeOut(duration: 0.2)) { close() }
+            })
+            .onHover { inside in withAnimation(.easeOut(duration: 0.15)) { hovering = inside } }
     }
 }
 
-/// The small round ✕ on cards, tasks and Claude sessions.
+struct CardClose {
+    let label: String
+    let isShown: Bool
+    let action: () -> Void
+    static let help = "Hide this card. Bring it back from the ··· menu."
+}
+
+extension EnvironmentValues {
+    /// Set around cards that can be hidden.
+    @Entry var cardClose: CardClose?
+}
+
+/// A thin ✕ with no background: faint until the pointer is on it.
 struct CloseButton: View {
     let label: String
+    var tint: Color = Theme.secondary
     let action: () -> Void
+    @State private var pointed = false
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: "xmark").font(.system(size: 8, weight: .bold)).foregroundStyle(Theme.text)
+            Image(systemName: "xmark").font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(pointed ? Theme.text : tint)
                 .frame(width: 18, height: 18)
-                .background(Color(white: 0.24), in: Circle())
-                .contentShape(Circle())
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain).accessibilityLabel(label)
+        .onHover { pointed = $0 }
     }
 }
