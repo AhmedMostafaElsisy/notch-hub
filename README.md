@@ -223,7 +223,7 @@ and puts anything that needs you first, in orange. The sidebar has a page for ea
 
 - **General:** start at login
 - **Notch alerts:** battery, headphones and song-change alerts on or off
-- **Pages:** put each section on Today, Work, or hide it
+- **Pages:** put each section on Today, Work, or hide it. A page shows up to 4 cards; swipe or click the arrow for the rest. Hover a card and click ✕ to hide it, and bring it back from the `…` menu
 - **Calendar:** connect, refresh, and the Google account tip
 - **Meeting jingle:** sound, preview, add your own, snooze, quiet hours, work hours and days
 - **Claude Code:** set up, update or remove the hooks
