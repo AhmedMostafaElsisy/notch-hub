@@ -6,7 +6,7 @@ import SwiftUI
 /// Borderless always-on-top panel over the notch. It keeps a fixed size (resizing on
 /// hover flickers) and uses a PassthroughView so only the visible island takes clicks.
 final class NotchWindow: NSPanel {
-    static let size = NSSize(width: 1120, height: 500)
+    static let size = NSSize(width: 1240, height: 500)
     private static let hitPadding: CGFloat = 8
 
     private let hub: HubState
@@ -92,7 +92,7 @@ final class NotchWindow: NSPanel {
         monitors = [global, local, swipe].compactMap { $0 }
     }
 
-    /// Two-finger swipe left/right over the open panel switches between Today and Work.
+    /// Two-finger swipe left/right over the open panel shows more cards, then the other page.
     /// Vertical scrolling is left alone so lists inside the cards still scroll.
     private func handleSwipe(_ event: NSEvent) -> NSEvent? {
         guard event.window === self, event.hasPreciseScrollingDeltas else { return event }

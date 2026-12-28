@@ -10,6 +10,7 @@ struct IslandRootView: View {
     @EnvironmentObject var claudeWaiting: ClaudeWaiting
     @EnvironmentObject var tasks: TaskStore
     @EnvironmentObject var focus: FocusController
+    @EnvironmentObject var settings: AppSettings
 
     var body: some View {
         let size = hub.islandSize
@@ -47,7 +48,9 @@ struct IslandRootView: View {
         // Open on the page that matters now: a call coming up, else Claude waiting for you.
         .onChange(of: hub.isExpanded) { _, expanded in
             guard expanded else { return }
-            if meetings.phase.isActive { hub.page = .today } else if claudeWaiting.count > 0 { hub.page = .work }
+            if meetings.phase.isActive, hub.reveal(.calendar, in: settings.layout) { return }
+            if claudeWaiting.count > 0, hub.reveal(.claude, in: settings.layout) { return }
+            hub.show(hub.page)
         }
     }
 

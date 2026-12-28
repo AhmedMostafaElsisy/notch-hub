@@ -36,6 +36,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .environmentObject(focus)
         hub.openSettings = { [weak self] in self?.showSettings() }
         hub.openCleanup = { [weak self] in self?.cleanupWindow.show() }
+        settings.$layout
+            .sink { [weak self] layout in
+                self?.hub.cardCounts = [.today: layout.today.count, .work: layout.work.count]
+            }
+            .store(in: &subscriptions)
         let window = NotchWindow(hub: hub, content: root)
         window.orderFrontRegardless()
         self.window = window

@@ -13,37 +13,30 @@ struct Dashboard: View {
         VStack(spacing: 0) {
             topRow.frame(height: hub.geometry.notchHeight)
             ZStack {
-                if shownPage == .today {
-                    row(settings.layout.today)
+                if pages.isEmpty {
+                    nothingShown
+                } else if shownPage == .today {
+                    CardRow(page: .today, sections: settings.layout.today)
                         .transition(.asymmetric(insertion: .move(edge: .leading).combined(with: .opacity),
                                                 removal: .move(edge: .leading).combined(with: .opacity)))
                 } else {
-                    row(settings.layout.work)
+                    CardRow(page: .work, sections: settings.layout.work)
                         .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
                                                 removal: .move(edge: .trailing).combined(with: .opacity)))
                 }
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, HubState.sidePadding)
             .padding(.top, 8)
             .padding(.bottom, 14)
             .clipped()
         }
     }
 
-    private func row(_ sections: [DashboardSection]) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            ForEach(sections) { section in
-                switch section {
-                case .calendar: CalendarSection()
-                case .media: MediaSection()
-                case .tasks: TasksSection()
-                case .system: SystemSection()
-                case .claude: ClaudeSection()
-                case .github: GitHubSection()
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    /// Every card hidden: say how to get them back instead of an empty panel.
+    private var nothingShown: some View {
+        Text("All cards are hidden. Bring them back from the ··· menu.")
+            .font(.system(size: 12)).foregroundStyle(Theme.secondary)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     /// Pages that have something on them; an empty page is skipped.
@@ -53,9 +46,11 @@ struct Dashboard: View {
 
     private var shownPage: HubPage { pages.contains(hub.page) ? hub.page : (pages.first ?? .today) }
 
-    /// Work has something that needs you: Claude waiting or a failed run.
-    private var workNeedsYou: Bool {
-        claude.waitingCount > 0 || github.runs.contains { $0.state == .failure }
+    /// The page has a card that needs you: Claude waiting or a failed run.
+    private func needsYou(_ page: HubPage) -> Bool {
+        let cards = page == .today ? settings.layout.today : settings.layout.work
+        return (cards.contains(.claude) && claude.waitingCount > 0)
+            || (cards.contains(.github) && github.runs.contains { $0.state == .failure })
     }
 
     /// Left of the notch: the date. Right: page switch and menu.
@@ -69,11 +64,11 @@ struct Dashboard: View {
             HStack(spacing: 2) {
                 ForEach(pages.count > 1 ? pages : [], id: \.self) { page in
                     Button {
-                        withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) { hub.page = page }
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) { hub.show(page) }
                     } label: {
                         HStack(spacing: 4) {
                             Text(page.rawValue)
-                            if page == .work && workNeedsYou {
+                            if needsYou(page) {
                                 Circle().fill(Theme.attention).frame(width: 5, height: 5)
                             }
                         }
@@ -87,6 +82,12 @@ struct Dashboard: View {
                 }
             }
             Menu {
+                ForEach(settings.layout.hidden) { section in
+                    Button("Show \(section.title)") {
+                        settings.layout = settings.layout.moving(section, toToday: shownPage == .today)
+                    }
+                }
+                if !settings.layout.hidden.isEmpty { Divider() }
                 Button("Settings…") { hub.openSettings?() }
                 Divider()
                 Button("Quit NotchHub") { NSApp.terminate(nil) }

@@ -59,6 +59,7 @@ struct ClaudeSection: View {
 private struct SessionRow: View {
     @EnvironmentObject var claude: ClaudeMonitor
     let session: ClaudeSession
+    @State private var hovering = false
 
     var body: some View {
         let needsYou = session.status.needsYou
@@ -66,18 +67,26 @@ private struct SessionRow: View {
             HStack(spacing: 8) {
                 StatusIcon(status: session.status)
                 VStack(alignment: .leading, spacing: 1) {
-                    HStack(spacing: 5) {
-                        Text(session.projectName).font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(Theme.text).lineLimit(1).fixedSize().layoutPriority(2)
-                        // The project name wins; the status shortens first.
-                        Text(statusText).font(.system(size: 10)).foregroundStyle(needsYou ? Theme.attention : Theme.tertiary)
-                            .lineLimit(1)
+                    // No room for both: the name wins, and the icon and colour still tell the status.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 5) {
+                            projectName.fixedSize()
+                            Text(statusText).font(.system(size: 10)).foregroundStyle(needsYou ? Theme.attention : Theme.tertiary)
+                                .lineLimit(1).fixedSize()
+                        }
+                        projectName
                     }
                     Text(subtitle).font(.system(size: 10)).foregroundStyle(Theme.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 4)
                 Text(session.updatedAt, format: .relative(presentation: .named, unitsStyle: .narrow))
                     .font(.system(size: 9)).foregroundStyle(Theme.tertiary).fixedSize()
+                    .opacity(hovering ? 0 : 1)
+                    .overlay(alignment: .trailing) {
+                        CloseButton(label: "Hide session") { withAnimation(.easeOut(duration: 0.2)) { claude.dismiss(session) } }
+                            .help("Hide this session. It comes back when Claude does something new.")
+                            .opacity(hovering ? 1 : 0)
+                    }
                 if !session.canApproveHere {
                     CapsuleButton(title: "Open", tint: needsYou ? Theme.attention.opacity(0.85) : nil) { claude.open(session) }
                         .disabled(session.terminalBundleID == nil)
@@ -93,7 +102,14 @@ private struct SessionRow: View {
         }
         .padding(.horizontal, 8).padding(.vertical, 6)
         .background(needsYou ? Theme.attention.opacity(0.1) : Theme.fill, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .contentShape(Rectangle())
+        .onHover { hovering = $0 }
         .contextMenu { Button("Hide") { claude.dismiss(session) } }
+    }
+
+    private var projectName: some View {
+        Text(session.projectName).font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(Theme.text).lineLimit(1).truncationMode(.middle)
     }
 
     private var statusText: String {

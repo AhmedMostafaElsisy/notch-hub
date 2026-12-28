@@ -180,7 +180,7 @@ struct LayoutSettings: View {
                     }
                 }
             } footer: {
-                Text("A page shows its sections side by side; a page with nothing on it is hidden.")
+                Text("A page shows up to \(CardDeck.maxVisible) sections at once; swipe for the rest. A page with nothing on it is hidden.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Button("Reset to the standard layout") { settings.layout = .standard }

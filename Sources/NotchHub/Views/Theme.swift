@@ -72,9 +72,14 @@ struct SectionCard<Accessory: View, Content: View>: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: symbol).font(.system(size: 10, weight: .semibold)).foregroundStyle(accent)
-                Text(title.uppercased()).font(.system(size: 10, weight: .semibold)).tracking(0.6)
+                // A title that doesn't fit steps aside; the icon and colour still name the card.
+                ViewThatFits(in: .horizontal) {
+                    Text(title.uppercased()).font(.system(size: 10, weight: .semibold)).tracking(0.6).lineLimit(1).fixedSize()
+                    Color.clear.frame(width: 0, height: 0)
+                }
+                .accessibilityLabel(title)
                 Spacer(minLength: 4)
-                accessory()
+                accessory().layoutPriority(1)
             }
             .foregroundStyle(Theme.secondary)
             .frame(height: 16)
@@ -128,8 +133,9 @@ struct CapsuleButton: View {
 
     var body: some View {
         Button(action: action) {
+            // The label never shrinks: a squeezed button used to become a blank pill.
             Text(title)
-                .font(.system(size: 10, weight: .semibold))
+                .font(.system(size: 10, weight: .semibold)).lineLimit(1).fixedSize()
                 .padding(.horizontal, 10).padding(.vertical, 3)
                 .foregroundStyle(prominent ? Color.black : Theme.text)
                 .background(tint ?? (prominent ? Color.white : Theme.fillStrong), in: Capsule())

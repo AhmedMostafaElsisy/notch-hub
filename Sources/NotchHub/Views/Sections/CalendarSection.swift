@@ -163,7 +163,7 @@ struct UpNextCard: View {
             if event.joinURL != nil {
                 Button { meetings.join(event) } label: {
                     Text("Join")
-                        .font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.textOnEventColor(event))
+                        .font(.system(size: 11, weight: .semibold)).lineLimit(1).fixedSize().foregroundStyle(Theme.textOnEventColor(event))
                         .padding(.horizontal, 14).padding(.vertical, 6)
                         .background(tint, in: Capsule())
                 }

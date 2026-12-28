@@ -94,10 +94,8 @@ private struct TaskRow: View {
                 Text(Self.carriedText(from)).font(.system(size: 9)).foregroundStyle(Theme.tertiary)
             }
             Spacer(minLength: 4)
-            Button { withAnimation { tasks.remove(task.id) } } label: {
-                Image(systemName: "xmark").font(.system(size: 8, weight: .bold)).foregroundStyle(Theme.tertiary)
-            }
-            .buttonStyle(.plain).opacity(hovering ? 1 : 0).accessibilityLabel("Delete task")
+            CloseButton(label: "Delete task") { withAnimation { tasks.remove(task.id) } }
+                .help("Delete task").opacity(hovering ? 1 : 0)
         }
         .padding(.vertical, 3)
         .overlay(alignment: .top) {
